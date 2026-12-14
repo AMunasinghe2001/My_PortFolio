@@ -454,6 +454,20 @@ export default function Projects() {
             </div>
 
             <div className={styles.modalScrollArea}>
+              {isDisplayable(selected.image) && (
+                <figure className={styles.modalProjectVisual}>
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={selected.image}
+                    alt={`${selected.title} project preview`}
+                    className={styles.modalProjectImage}
+                  />
+                  <figcaption className={styles.modalProjectCaption}>
+                    <span className={styles.modalProjectCaptionDot} />
+                    {selected.title} <span>project preview</span>
+                  </figcaption>
+                </figure>
+              )}
               <div className={styles.readmeHeaderBadge}>
                 <FaBookOpen /> Project Overview & Documentation
               </div>
