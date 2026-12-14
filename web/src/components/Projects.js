@@ -191,8 +191,10 @@ const mergeWithAdminProjects = (githubList, adminList) => {
 };
 
 export default function Projects() {
-  const [projects, setProjects] = useState(FALLBACK);
-  const [loading, setLoading] = useState(false);
+  // Start with the loading state so the fallback cards do not flash before
+  // the live GitHub/Admin project lists arrive from their APIs.
+  const [projects, setProjects] = useState([]);
+  const [loading, setLoading] = useState(true);
   const [selected, setSelected] = useState(null);
   const [closing, setClosing] = useState(false);
   const [readmeContent, setReadmeContent] = useState(null);
