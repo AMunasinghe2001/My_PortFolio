@@ -10,6 +10,107 @@
   margin-top: 32px;
 }
 
+.moreProjects {
+  margin-top: 76px;
+  padding-top: 34px;
+  border-top: 1px solid rgba(126, 249, 255, 0.14);
+}
+
+.moreHeader {
+  margin-bottom: 22px;
+}
+
+.moreTitle {
+  color: var(--text);
+  font-size: clamp(1.45rem, 3vw, 1.9rem);
+  letter-spacing: -0.03em;
+}
+
+.moreIntro {
+  margin-top: 7px;
+  color: var(--text-dim);
+  font-size: 0.95rem;
+}
+
+.moreGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 285px), 1fr));
+  gap: 16px;
+}
+
+.moreCard {
+  display: flex;
+  align-items: flex-start;
+  gap: 15px;
+  min-width: 0;
+  min-height: 176px;
+  padding: 20px;
+  border-radius: var(--radius);
+  transition: transform 0.35s var(--ease), border-color 0.35s var(--ease), background 0.35s var(--ease);
+}
+
+.moreIcon {
+  display: grid;
+  place-items: center;
+  flex: 0 0 38px;
+  width: 38px;
+  height: 38px;
+  border: 1px solid rgba(126, 249, 255, 0.22);
+  border-radius: 12px;
+  background: rgba(10, 208, 220, 0.09);
+  color: var(--aqua);
+  font-size: 1.15rem;
+}
+
+.moreBody {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: flex-start;
+  min-width: 0;
+  gap: 8px;
+}
+
+.moreName {
+  color: var(--text);
+  font-size: 1rem;
+  font-weight: 700;
+  line-height: 1.35;
+}
+
+.moreTech {
+  color: var(--teal-400);
+  font-size: 0.78rem;
+  font-weight: 600;
+  line-height: 1.5;
+}
+
+.moreDescription {
+  display: -webkit-box;
+  overflow: hidden;
+  color: var(--text-dim);
+  font-size: 0.84rem;
+  line-height: 1.55;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.moreLink {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  margin-top: auto;
+  padding-top: 4px;
+  color: var(--aqua);
+  font-size: 0.82rem;
+  font-weight: 650;
+}
+
+.moreCard:hover .moreLink {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
 .modalDescription {
   color: var(--text);
   font-size: 1.05rem;
@@ -500,6 +601,17 @@
 }
 
 @media (max-width: 600px) {
+  .moreProjects {
+    margin-top: 54px;
+    padding-top: 26px;
+  }
+  .moreGrid {
+    grid-template-columns: 1fr;
+  }
+  .moreCard {
+    min-height: 0;
+    padding: 17px;
+  }
   .modalHeader {
     padding: 22px 20px 16px;
   }

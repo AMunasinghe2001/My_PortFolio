@@ -1,8 +1,8 @@
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
 
-// Next.js Route Handler for fetching GitHub repositories (including private, collaborator & group repos)
-// Synchronized with Admin Panel (MongoDB) overrides for custom images, titles, and descriptions.
+// Public portfolio feed. Only repositories returned by GitHub's public-user
+// endpoint are listed; private and collaborator repositories are never read.
 
 const KNOWN_IMAGES = {
   my_portfolio: "/img/projects/portfolio.jpg",
@@ -74,13 +74,6 @@ const PROJECT_OVERRIDES = {
   },
 };
 
-// Only these explicitly selected projects may appear in the public project API.
-const FEATURED_REPOSITORIES = new Set([
-  "customs_yard_management_system",
-  "desktop-learn_control_panel",
-  "librarymanagementsystem_sl_customs",
-]);
-
 const formatTitle = (name) => {
   if (!name) return "";
   return name
@@ -144,7 +137,6 @@ export async function GET() {
       if (repo.private) return false;
       if (repo.fork) return false;
       const lower = repo.name.toLowerCase();
-      if (!FEATURED_REPOSITORIES.has(lower)) return false;
       if (lower === username.toLowerCase()) return false;
       if (lower === "desktop-tutorial") return false;
       // Filter out deleted/obsolete repos
