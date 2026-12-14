@@ -5,25 +5,23 @@ import { FaArrowRight, FaTimes, FaFolder, FaGithub, FaExternalLinkAlt } from "re
 import useReveal from "@/lib/useReveal";
 import styles from "./Projects.module.css";
 
-// Keep the strongest work featured, then list the remaining public GitHub repos below.
+// These are intentionally curated portfolio entries. GitHub links and private
+// repository README contents are never requested by the public page.
 const FEATURED = [
   {
     title: "Customs Yard Management System",
-    rawName: "customs_yard_management_system",
     technology: "Dart | Python | PLpgSQL",
     description: "An enterprise desktop platform for seizure report operations, multi-yard warehouse inventory, accrued storage charges and security workflows.",
     image: null,
   },
   {
     title: "Sri Lanka Customs LMS",
-    rawName: "desktop-learn_control_panel",
     technology: "Java Swing | MySQL | Apache PDFBox",
     description: "A desktop learning management system for officer training programs, academic curricula, resource persons, training costs and reporting.",
     image: null,
   },
   {
     title: "Customs Library Management System",
-    rawName: "librarymanagementsystem_sl_customs",
     technology: "Python | MySQL | PyQt",
     description: "A library management system designed to support book indexing, patron registrations and borrowing workflows.",
     image: null,
@@ -35,27 +33,6 @@ const isDisplayable = (src) => typeof src === "string" && /^(https?:|\/|data:)/.
 export default function Projects() {
   const [selected, setSelected] = useState(null);
   const [closing, setClosing] = useState(false);
-  const [publicProjects, setPublicProjects] = useState([]);
-
-  useEffect(() => {
-    let mounted = true;
-    fetch("/api/github-projects", { cache: "no-store" })
-      .then((response) => response.ok ? response.json() : null)
-      .then((data) => {
-        if (!mounted || !Array.isArray(data?.projects)) return;
-        const featuredNames = new Set(FEATURED.map((project) => project.rawName.toLowerCase()));
-        setPublicProjects(
-          data.projects.filter((project) =>
-            !project.isPrivate &&
-            project.url &&
-            !featuredNames.has((project.rawName || "").toLowerCase())
-          )
-        );
-      })
-      .catch(() => {});
-
-    return () => { mounted = false; };
-  }, []);
 
   const handleClose = () => {
     setClosing(true);
@@ -76,7 +53,7 @@ export default function Projects() {
     };
   }, [selected]);
 
-  useReveal([selected, publicProjects]);
+  useReveal([selected]);
 
   return (
     <section id="project" className="section">
@@ -128,34 +105,6 @@ export default function Projects() {
             </article>
           ))}
         </div>
-
-        {publicProjects.length > 0 && (
-          <div className={styles.moreProjects}>
-            <div className={styles.moreHeader}>
-              <h3 className={styles.moreTitle}>More public projects</h3>
-              <p className={styles.moreIntro}>Other repositories from my GitHub profile.</p>
-            </div>
-            <div className={styles.moreGrid}>
-              {publicProjects.map((project) => (
-                <a
-                  className={`glass glass-hover ${styles.moreCard} reveal`}
-                  href={project.url}
-                  key={project.id || project.url}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                >
-                  <span className={styles.moreIcon}><FaGithub aria-hidden="true" /></span>
-                  <span className={styles.moreBody}>
-                    <span className={styles.moreName}>{project.title}</span>
-                    {project.technology && <span className={styles.moreTech}>{project.technology}</span>}
-                    {project.description && <span className={styles.moreDescription}>{project.description}</span>}
-                    <span className={styles.moreLink}>View repository <FaExternalLinkAlt aria-hidden="true" /></span>
-                  </span>
-                </a>
-              ))}
-            </div>
-          </div>
-        )}
 
         <div className={styles.allProjects}>
           <a className="btn btn-glass" href="https://github.com/AMunasinghe2001" target="_blank" rel="noopener noreferrer">
