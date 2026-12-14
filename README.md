@@ -177,7 +177,7 @@ JWT_SECRET=your_super_long_random_jwt_secret_key
 PORT=5000
 CLIENT_ORIGIN=https://anushanga-munasinghe.vercel.app
 
-# GitHub Intelligence (Requires 'repo' scope for private repositories)
+# GitHub Intelligence (server-only; never expose the token with NEXT_PUBLIC_)
 GITHUB_USERNAME=AMunasinghe2001
 GITHUB_TOKEN=ghp_your_github_personal_access_token
 
@@ -205,7 +205,6 @@ NEXT_PUBLIC_API_URL=https://my-port-folio-livid.vercel.app
 GITHUB_USERNAME=AMunasinghe2001
 GITHUB_TOKEN=ghp_your_github_personal_access_token
 NEXT_PUBLIC_GITHUB_USERNAME=AMunasinghe2001
-NEXT_PUBLIC_GITHUB_TOKEN=ghp_your_github_personal_access_token
 
 # EmailJS Contact Form
 NEXT_PUBLIC_EMAILJS_SERVICE_ID=your_service_id

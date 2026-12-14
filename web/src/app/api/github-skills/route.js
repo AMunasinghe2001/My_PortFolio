@@ -1,5 +1,5 @@
 // Next.js Route Handler for fetching GitHub skills and databases
-// Supports GitHub Personal Access Token (GITHUB_TOKEN / NEXT_PUBLIC_GITHUB_TOKEN)
+// Uses the server-only GITHUB_TOKEN
 // to fetch private repositories (e.g. Customs_Yard_Management_System with Dart & PostgreSQL).
 
 const EXCLUDE = new Set([
@@ -77,7 +77,6 @@ const DB_PACKAGE_MAP = [
 const getGitHubToken = () => {
   let token = (
     process.env.GITHUB_TOKEN ||
-    process.env.NEXT_PUBLIC_GITHUB_TOKEN ||
     process.env.GITHUB_PAT ||
     process.env.GH_TOKEN ||
     ""

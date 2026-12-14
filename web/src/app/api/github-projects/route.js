@@ -87,7 +87,6 @@ const formatTitle = (name) => {
 const getGitHubToken = () => {
   let token = (
     process.env.GITHUB_TOKEN ||
-    process.env.NEXT_PUBLIC_GITHUB_TOKEN ||
     process.env.GITHUB_PAT ||
     process.env.GH_TOKEN ||
     ""

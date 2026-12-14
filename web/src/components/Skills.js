@@ -38,21 +38,6 @@ const FALLBACK_PROFESSIONAL = [
   { title: "Creativity", percentage: 95 },
 ];
 
-const GITHUB_USERNAME = process.env.NEXT_PUBLIC_GITHUB_USERNAME || "AMunasinghe2001";
-
-const getClientGhHeaders = () => {
-  const token = (process.env.NEXT_PUBLIC_GITHUB_TOKEN || "").trim();
-  const headers = {
-    Accept: "application/vnd.github+json",
-    "User-Agent": "portfolio-web",
-  };
-  if (token) {
-    const cleanToken = token.replace(/^(Bearer|token)\s+/i, "").trim();
-    headers.Authorization = `Bearer ${cleanToken}`;
-  }
-  return headers;
-};
-
 export default function Skills() {
   const [loading, setLoading] = useState(true);
   const [technical, setTechnical] = useState([]);
@@ -63,60 +48,7 @@ export default function Skills() {
   useEffect(() => {
     let isMounted = true;
 
-    // Helper for direct GitHub client fallback
-    const fetchDirectGithub = async () => {
-      try {
-        const token = (process.env.NEXT_PUBLIC_GITHUB_TOKEN || "").trim();
-        const headers = getClientGhHeaders();
-        const url = token
-          ? `https://api.github.com/user/repos?per_page=100&visibility=all&affiliation=owner&sort=updated`
-          : `https://api.github.com/users/${GITHUB_USERNAME}/repos?per_page=100&sort=updated`;
-
-        const reposRes = await fetch(url, { headers });
-        if (!reposRes.ok) return null;
-
-        const rawRepos = await reposRes.json();
-        const repos = Array.isArray(rawRepos) ? rawRepos.filter((repo) => !repo.fork) : [];
-        if (!repos.length) return null;
-
-        const totals = {};
-        await Promise.all(
-          repos.map(async (repo) => {
-            try {
-              const res = await fetch(repo.languages_url, { headers });
-              if (!res.ok) return;
-              const langs = await res.json();
-              for (const [lang, bytes] of Object.entries(langs)) {
-                totals[lang] = (totals[lang] || 0) + bytes;
-              }
-            } catch {
-              /* ignore single repo failure */
-            }
-          })
-        );
-
-        const entries = Object.entries(totals);
-        if (!entries.length) return null;
-
-        const grandTotal = entries.reduce((sum, [, bytes]) => sum + bytes, 0);
-        const maxBytes = Math.max(...entries.map(([, bytes]) => bytes));
-        const skills = entries
-          .filter(([, bytes]) => bytes / grandTotal >= 0.005)
-          .sort((a, b) => b[1] - a[1])
-          .slice(0, 12)
-          .map(([title, bytes]) => ({
-            title,
-            percentage: Math.max(1, Math.round((bytes / maxBytes) * 100)),
-            category: "technical",
-          }));
-
-        return { skills, databases: FALLBACK_DATABASE };
-      } catch {
-        return null;
-      }
-    };
-
-    // 1. Fetch GitHub skills (from internal Next.js API, external Express backend, or direct client)
+    // Fetch GitHub skills only through server-side routes so tokens never reach the browser.
     const fetchGithubData = async () => {
       // Try internal Next.js API route (/api/github-skills)
       try {
@@ -168,13 +100,7 @@ export default function Skills() {
           };
         }
       } catch {
-        /* try direct GitHub next */
-      }
-
-      // Try direct GitHub API call
-      const directData = await fetchDirectGithub();
-      if (directData && directData.skills?.length > 0) {
-        return directData;
+        /* use static fallback below */
       }
 
       // Fallback only if all sources failed
