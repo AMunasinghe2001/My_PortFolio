@@ -65,7 +65,11 @@ export default function ProjectsManagerPage() {
     }
   }, []);
 
-  useEffect(load, [load]);
+  // Do not pass the async loader directly to useEffect: React would treat its
+  // returned Promise as an effect cleanup and call it when navigating to Edit.
+  useEffect(() => {
+    load();
+  }, [load]);
 
   const remove = async (p) => {
     if (!window.confirm(`Delete project "${p.title}"? This cannot be undone.`)) return;
