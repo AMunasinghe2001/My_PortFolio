@@ -4,6 +4,18 @@
   gap: 24px;
 }
 
+.allProjects {
+  display: flex;
+  justify-content: center;
+  margin-top: 32px;
+}
+
+.modalDescription {
+  color: var(--text);
+  font-size: 1.05rem;
+  line-height: 1.75;
+}
+
 .card {
   cursor: pointer;
   padding: 0;

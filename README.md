@@ -24,10 +24,10 @@
 
 This portfolio is an enterprise-grade personal platform engineered from the ground up to eliminate manual maintenance. Unlike conventional static portfolios with hardcoded lists, this application combines a **Headless CMS** with an automated **GitHub Intelligence Engine**:
 
-1. **Automated Skills & Language Telemetry**: Queries the GitHub REST API byte-for-byte across both public and private repositories using Personal Access Tokens (Bearer Auth), computing exact relative code volume percentages (e.g., Dart, Python, JavaScript, Java, PHP, C++).
+1. **Public Skills Overview**: Reads public repository languages and database dependencies to show the technologies used across public work.
 2. **Heuristic Database Detection**: Automatically inspects repository dependencies (`package.json`, `pubspec.yaml`, `requirements.txt`), `PLpgSQL` stored procedure languages, and repository topics to dynamically detect databases (PostgreSQL, MongoDB, Supabase, Firebase, MySQL, SQLite, Redis).
-3. **Live Repository Project Synchronization**: Any new repository created or updated on GitHub automatically propagates into the **Latest Projects** showcase with auto-generated tech stacks and links.
-4. **Interactive In-Modal README.md Viewer**: Clicking on any project card dynamically streams and renders the repository's full `README.md` in markdown format directly inside a frosted glass modal.
+3. **Curated Project Showcase**: The public page presents selected case studies. Private repository metadata is excluded from public GitHub APIs.
+4. **Public Documentation Only**: README content is served only for explicitly selected repositories that GitHub confirms are public.
 5. **Full Administrative Control (CMS)**: A secure JWT-authenticated admin dashboard (`/admin`) allows instant updates to biography, services, journey milestones, and projects with Cloudinary image hosting.
 6. **Liquid Glass Design System**: Crafted with a bespoke Vanilla CSS token architecture featuring dark teal canvases, translucent frosted glass panels (`backdrop-filter`), lit rims, and aqua ambient glows.
 
@@ -87,9 +87,9 @@ This portfolio is an enterprise-grade personal platform engineered from the grou
 * **Liquid Glass Shimmer Skeletons**: Employs `@keyframes shimmer` animated SVG/CSS placeholders while data resolves, eliminating Layout Shifts (CLS) and flashing of hardcoded fallback numbers.
 
 ### 2. Dynamic Projects & In-Modal Markdown Viewer
-* **Zero-Code Project Publishing**: Creating a repository on GitHub automatically injects it into the portfolio's project grid, extracting repository description, primary languages, GitHub link, and live demo URL.
+* **Curated Project Publishing**: Only selected public repository metadata can appear in the project API; the public page focuses on three reviewed case studies.
 * **On-Demand README Extraction**: When a user selects a project card, the backend relays an authenticated request to `api.github.com/repos/:owner/:repo/readme` with `Accept: application/vnd.github.raw+json`.
-* **Private Repository Protection**: Personal Access Tokens (`GITHUB_TOKEN`) are securely mediated server-side; confidential repositories (e.g. *Customs Yard Management System*) stream full documentation to the client without exposing the GitHub token.
+* **Private Repository Protection**: Public routes do not use a GitHub token and do not retrieve private repository lists, READMEs, or assets.
 * **Custom Markdown Renderer**: Parses headings, fenced code blocks, blockquotes, lists, tables, links, and bold/italic markup directly into styled React components.
 
 ### 3. Headless CMS & Admin Control Center (`/admin`)
@@ -156,7 +156,7 @@ My_PortFolio/
 | `/profile` | `GET` | Public | Retrieves hero section, about text, social links, and avatar. |
 | `/profile` | `PUT` | **Admin** | Updates profile details and uploads new image to Cloudinary. |
 | `/projects` | `GET` | Public | Fetches portfolio projects (automatically falls back to GitHub repos if DB is empty). |
-| `/github-projects` | `GET` | Public | Real-time GitHub repository listing with languages, stats, and links. |
+| `/github-projects` | `GET` | Public | Selected public repository metadata only; private repos are excluded. |
 | `/github-projects/readme` | `GET` | Public | Streams raw Markdown README for a given repository slug (`?repo=owner/name`). |
 | `/github-skills` | `GET` | Public | Analyzes language byte volume and detects database dependencies. |
 | `/skills` | `GET` | Public | Retrieves manually curated tools and professional competencies. |
@@ -179,7 +179,6 @@ CLIENT_ORIGIN=https://anushanga-munasinghe.vercel.app
 
 # GitHub Intelligence (server-only; never expose the token with NEXT_PUBLIC_)
 GITHUB_USERNAME=AMunasinghe2001
-GITHUB_TOKEN=ghp_your_github_personal_access_token
 
 # Cloudinary Media Storage
 CLOUDINARY_CLOUD_NAME=your_cloud_name
@@ -203,7 +202,6 @@ NEXT_PUBLIC_API_URL=https://my-port-folio-livid.vercel.app
 
 # GitHub Credentials (For Serverless Route Handlers)
 GITHUB_USERNAME=AMunasinghe2001
-GITHUB_TOKEN=ghp_your_github_personal_access_token
 NEXT_PUBLIC_GITHUB_USERNAME=AMunasinghe2001
 
 # EmailJS Contact Form
@@ -242,7 +240,7 @@ npm run dev          # Starts Next.js server at http://localhost:3000
 
 ## 🔒 Security Architecture
 
-* **Token Isolation**: Secrets such as `MONGO_URI`, `JWT_SECRET`, and `GITHUB_TOKEN` remain strictly in server-side environment variables and are never bundled into client scripts.
+* **Secret Isolation**: `MONGO_URI` and `JWT_SECRET` remain server-side and are never bundled into client scripts. Public GitHub routes do not require a token.
 * **Sanitized Token Formatting**: The GitHub integration sanitizes tokens against accidental duplicate `Bearer ` or quote characters.
 * **Rate-Limit Resilience**: Using authenticated GitHub calls elevates rate limits from 60 to **5,000 requests/hour**, backed by in-memory caching layers with automated stale invalidation.
 * **CORS Origin Whitelisting**: Strict origin policy permitting only approved domain origins, localhost development, and verified Vercel preview environments.

@@ -1,16 +1,4 @@
-// Builds the "Technical Skills" and "Database Management" lists automatically
-// from the user's GitHub repositories — including private repositories when a token is configured.
-//
-//  - Technical Skills  → languages reported by GitHub across all repos (incl. Dart, etc.)
-//  - Databases         → detected from each repo's dependency manifest
-//                        (package.json / pubspec.yaml / requirements.txt),
-//                        PLpgSQL language presence, and repository metadata.
-//
-// Config (.env or environment variables):
-//   GITHUB_USERNAME  GitHub handle to read (default: AMunasinghe2001)
-//   GITHUB_TOKEN     Personal Access Token (classic with repo scope, or fine-grained
-//                    with Contents: read & Metadata: read). Lifts rate limit and
-//                    unlocks private repositories.
+// Builds portfolio skills analytics from public repositories only.
 
 const TTL_MS = 6 * 60 * 60 * 1000; // refresh at most every 6 hours
 const MAX_SKILLS = 12;
@@ -92,23 +80,6 @@ const DB_PACKAGE_MAP = [
     },
 ];
 
-// Helper to retrieve the current GitHub token dynamically from environment variables
-const getGitHubToken = () => {
-    let token = (
-        process.env.GITHUB_TOKEN ||
-        process.env.GITHUB_PAT ||
-        process.env.GH_TOKEN ||
-        process.env.GITHUB_ACCESS_TOKEN ||
-        ""
-    ).trim();
-
-    // Strip wrapping quotes if user defined e.g. GITHUB_TOKEN="ghp_xxx" in .env
-    if ((token.startsWith('"') && token.endsWith('"')) || (token.startsWith("'") && token.endsWith("'"))) {
-        token = token.slice(1, -1).trim();
-    }
-    return token;
-};
-
 // Helper to retrieve the username dynamically
 const getGitHubUsername = () => {
     let username = (process.env.GITHUB_USERNAME || "AMunasinghe2001").trim();
@@ -121,24 +92,13 @@ const getGitHubUsername = () => {
 // In-memory cache (persists while the serverless instance stays warm).
 let cache = { at: 0, data: { skills: [], databases: [], authenticated: false } };
 
-// Build request headers, ensuring Authorization header is properly Bearer formatted
+// Public portfolio analytics never send a GitHub authorization header.
 const ghHeaders = (useAuth = true) => {
-    const headers = {
+    return {
         Accept: "application/vnd.github+json",
         "User-Agent": "portfolio-app",
         "X-GitHub-Api-Version": "2022-11-28",
     };
-
-    if (useAuth) {
-        const token = getGitHubToken();
-        if (token) {
-            // Strip any existing "Bearer " or "token " prefix so we don't end up with duplicate prefixes
-            const cleanToken = token.replace(/^(Bearer|token)\s+/i, "").trim();
-            headers.Authorization = `Bearer ${cleanToken}`;
-        }
-    }
-
-    return headers;
 };
 
 // Helper to fetch paginated repos (up to 500 repositories)
@@ -171,31 +131,13 @@ const fetchAllReposFromUrl = async (baseUrl, isAuthed) => {
     return allRepos;
 };
 
-// Fetches repositories. If token is available, queries /user/repos to unlock
-// PRIVATE repositories as well as public ones.
+// Public portfolio analytics are derived from public repositories only.
 const fetchRepos = async () => {
-    const token = getGitHubToken();
     const username = getGitHubUsername();
-
-    // When token is provided, query /user/repos with visibility=all & affiliation=owner,collaborator
-    // to retrieve all personal repositories (public AND private).
-    const endpoints = token
-        ? [
-              {
-                  url: "https://api.github.com/user/repos?per_page=100&visibility=all&affiliation=owner,collaborator&sort=updated",
-                  authed: true,
-              },
-              {
-                  url: `https://api.github.com/users/${username}/repos?per_page=100&sort=updated`,
-                  authed: false,
-              },
-          ]
-        : [
-              {
-                  url: `https://api.github.com/users/${username}/repos?per_page=100&sort=updated`,
-                  authed: false,
-              },
-          ];
+    const endpoints = [{
+        url: `https://api.github.com/users/${username}/repos?per_page=100&sort=updated`,
+        authed: false,
+    }];
 
     let lastError = null;
     for (const { url, authed } of endpoints) {
@@ -338,14 +280,14 @@ const buildData = async () => {
     const sources = Array.isArray(repos) ? repos.filter((r) => !r.fork) : [];
 
     // 2) Sum the bytes-per-language across every repository.
-    // Always use ghHeaders(true) so private repo language URLs are authorized!
+    // Read only public repository languages in the public portfolio.
     const totals = {};
     const rawLangsByRepo = {};
 
     await Promise.all(
         sources.map(async (repo) => {
             try {
-                const res = await fetch(repo.languages_url, { headers: ghHeaders(true) });
+                const res = await fetch(repo.languages_url, { headers: ghHeaders(false) });
                 if (!res.ok) return;
                 const langs = await res.json();
                 rawLangsByRepo[repo.full_name] = langs;
@@ -380,7 +322,7 @@ const buildData = async () => {
     // 3) Detect databases — passing raw language data for PLpgSQL detection
     let databases = [];
     try {
-        databases = await detectDatabases(sources, rawLangsByRepo, true);
+        databases = await detectDatabases(sources, rawLangsByRepo, false);
     } catch (err) {
         console.error("detectDatabases error:", err.message);
         databases = [];
@@ -398,12 +340,9 @@ const getGithubSkills = async (req, res) => {
         (req.query.refresh === "true" || req.query.nocache === "1" || req.query.nocache === "true");
 
     // If cache is present, fresh, and was built with authentication, serve it
-    const token = getGitHubToken();
     const isCacheStale = now - cache.at >= TTL_MS;
-    // Invalidate cache if the token is present now but cache was populated unauthenticated
-    const needsAuthRebuild = token && !cache.data.authenticated;
 
-    if (!forceRefresh && !needsAuthRebuild && !isCacheStale && hasData) {
+    if (!forceRefresh && !isCacheStale && hasData) {
         return res.status(200).json({ ...cache.data, cached: true });
     }
 
