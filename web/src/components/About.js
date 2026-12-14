@@ -9,8 +9,8 @@ import styles from "./About.module.css";
 const isCloudinaryUrl = (url) => typeof url === "string" && url.includes("res.cloudinary.com");
 
 const FALLBACK_PARAGRAPHS = [
-  "I build software across the frontend, backend and database, with experience spanning web and desktop applications. I focus on practical features, clear data flows and interfaces that make complex tasks easier to complete.",
-  "I use AI tools to accelerate research and implementation, then review and validate the code, data and behaviour. The goal is useful, dependable software—not code that merely looks finished.",
+  "I build web and desktop software from interface to database, with a focus on making complex tasks clearer and easier to complete.",
+  "I use AI to speed up research and implementation, then review the code and validate the real user flow before calling a feature done.",
 ];
 
 export default function About() {
@@ -34,12 +34,6 @@ export default function About() {
   return (
     <section id="about" className="section">
       <div className="container">
-        <span className="eyebrow reveal">Get to know me</span>
-        <h2 className="section-title reveal">
-          <span className="t-light">About</span>
-          <span className="t-accent">Me</span>
-        </h2>
-
         <div className={styles.grid}>
           <div className={`${styles.imageCol} reveal`}>
             {/* Sized to the circle so the halo can be centred on the image. */}
@@ -59,14 +53,24 @@ export default function About() {
           </div>
 
           <div className={styles.textCol}>
-            <div className={`glass ${styles.card} reveal`}>
+            <div className={styles.heading}>
+              <span className="eyebrow reveal">A little about me</span>
+              <h2 className={`${styles.title} reveal`}>
+                Building software that makes <span className="t-accent">work simpler.</span>
+              </h2>
+            </div>
+            <div className={`${styles.copy} reveal`}>
               {paragraphs.map((para, i) => (
                 <p key={i} className={styles.para}>
                   {para}
                 </p>
               ))}
             </div>
-
+            <ul className={`${styles.focus} reveal`} aria-label="Areas of focus">
+              <li>Full-stack development</li>
+              <li>Web &amp; desktop apps</li>
+              <li>AI-assisted delivery</li>
+            </ul>
           </div>
         </div>
       </div>
