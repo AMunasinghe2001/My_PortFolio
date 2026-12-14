@@ -8,20 +8,10 @@ import styles from "./Journey.module.css";
 const FALLBACK = [
   { title: "Web Design for Beginners", duration: "2024", institution: "University of Moratuwa", logo: "/img/journey/uom.png" },
   { title: "Python for Beginners", duration: "2024", institution: "University of Moratuwa", logo: "/img/journey/uom.png" },
-  { title: "Bachelor of Information Technology", duration: "2022 - 2026", institution: "Sri Lanka Institute of Information Technology", logo: "/img/journey/sliit.png" },
+  { title: "Bachelor of Information Technology", duration: "2022 - Present", institution: "Sri Lanka Institute of Information Technology", logo: "/img/journey/sliit.png" },
   { title: "Information Communications Technology", duration: "2017 - 2021", institution: "H/Ruhunu Vijayaba National College", logo: "/img/journey/rvc.png" },
   { title: "Information Communications Technology", duration: "2012 - 2017", institution: "H/Tangalle National Boys School", logo: "/img/journey/tnbs.png" },
 ];
-
-const cleanJourney = (items) => items.map((item) => {
-  const title = (item.title || "")
-    .replace(/web\s+desing/gi, "Web Design")
-    .replace(/phython/gi, "Python");
-  const duration = /bachelor of information technology/i.test(title)
-    ? (item.duration || "").replace(/2022\s*[-\u2013]\s*(present|current)/i, "2022 - 2026")
-    : item.duration;
-  return { ...item, title, duration };
-});
 
 export default function Journey() {
   const [items, setItems] = useState(FALLBACK);
@@ -31,7 +21,7 @@ export default function Journey() {
       .get("/journey")
       .then((res) => {
         const journey = res.data?.journey;
-        if (Array.isArray(journey) && journey.length) setItems(cleanJourney(journey));
+        if (Array.isArray(journey) && journey.length) setItems(journey);
       })
       .catch((err) => console.error("Journey fetch failed", err));
   }, []);

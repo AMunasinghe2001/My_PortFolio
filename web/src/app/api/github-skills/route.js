@@ -1,5 +1,6 @@
 // Next.js Route Handler for fetching GitHub skills and databases
-// Reads public repositories only for portfolio analytics.
+// Uses the server-only GITHUB_TOKEN
+// to fetch private repositories (e.g. Customs_Yard_Management_System with Dart & PostgreSQL).
 
 const EXCLUDE = new Set([
   "Makefile", "Dockerfile", "Procfile", "Batchfile", "Roff", "Hack", "CMake",
@@ -73,6 +74,20 @@ const DB_PACKAGE_MAP = [
   },
 ];
 
+const getGitHubToken = () => {
+  let token = (
+    process.env.GITHUB_TOKEN ||
+    process.env.GITHUB_PAT ||
+    process.env.GH_TOKEN ||
+    ""
+  ).trim();
+
+  if ((token.startsWith('"') && token.endsWith('"')) || (token.startsWith("'") && token.endsWith("'"))) {
+    token = token.slice(1, -1).trim();
+  }
+  return token;
+};
+
 const getGitHubUsername = () => {
   let username = (
     process.env.GITHUB_USERNAME ||
@@ -85,17 +100,29 @@ const getGitHubUsername = () => {
   return username;
 };
 
-const ghHeaders = () => ({
+const ghHeaders = (useAuth = true) => {
+  const headers = {
     Accept: "application/vnd.github+json",
     "User-Agent": "portfolio-web-route",
     "X-GitHub-Api-Version": "2022-11-28",
-  });
+  };
+
+  if (useAuth) {
+    const token = getGitHubToken();
+    if (token) {
+      const cleanToken = token.replace(/^(Bearer|token)\s+/i, "").trim();
+      headers.Authorization = `Bearer ${cleanToken}`;
+    }
+  }
+
+  return headers;
+};
 
 const fetchManifest = async (fullName, path, useAuth = true) => {
   try {
     const res = await fetch(
       `https://api.github.com/repos/${fullName}/contents/${path}`,
-      { headers: ghHeaders() }
+      { headers: ghHeaders(useAuth) }
     );
     if (!res.ok) return null;
     const json = await res.json();
@@ -191,18 +218,33 @@ const detectDatabases = async (repos, rawLangsByRepo = {}, useAuth = true) => {
 
 export async function GET() {
   try {
+    const token = getGitHubToken();
     const username = getGitHubUsername();
-    const endpoints = [{
-      url: `https://api.github.com/users/${username}/repos?per_page=100&sort=updated`,
-      authed: false,
-    }];
+
+    const endpoints = token
+      ? [
+          {
+            url: "https://api.github.com/user/repos?per_page=100&visibility=all&affiliation=owner,collaborator&sort=updated",
+            authed: true,
+          },
+          {
+            url: `https://api.github.com/users/${username}/repos?per_page=100&sort=updated`,
+            authed: false,
+          },
+        ]
+      : [
+          {
+            url: `https://api.github.com/users/${username}/repos?per_page=100&sort=updated`,
+            authed: false,
+          },
+        ];
 
     let repos = [];
     let authenticated = false;
 
     for (const { url, authed } of endpoints) {
       try {
-        const res = await fetch(url, { headers: ghHeaders(), next: { revalidate: 3600 } });
+        const res = await fetch(url, { headers: ghHeaders(authed), next: { revalidate: 3600 } });
         if (res.ok) {
           const data = await res.json();
           if (Array.isArray(data) && data.length > 0) {
@@ -228,7 +270,7 @@ export async function GET() {
       sources.map(async (repo) => {
         try {
           const res = await fetch(repo.languages_url, {
-            headers: ghHeaders(),
+            headers: ghHeaders(true),
             next: { revalidate: 3600 },
           });
           if (!res.ok) return;
@@ -262,7 +304,7 @@ export async function GET() {
         }));
     }
 
-    const databases = await detectDatabases(sources, rawLangsByRepo, false);
+    const databases = await detectDatabases(sources, rawLangsByRepo, true);
 
     return Response.json({
       skills,

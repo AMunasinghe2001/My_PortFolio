@@ -8,11 +8,11 @@ import styles from "./Nav.module.css";
 
 const LINKS = [
   { id: "home", label: "Home" },
-  { id: "project", label: "Projects" },
-  { id: "approach", label: "How I Build" },
-  { id: "skills", label: "Stack" },
-  { id: "journey", label: "Journey" },
   { id: "about", label: "About" },
+  { id: "journey", label: "Journey" },
+  { id: "skills", label: "Skills" },
+  { id: "project", label: "Project" },
+  { id: "services", label: "Services" },
   { id: "contact", label: "Hire Me" },
 ];
 

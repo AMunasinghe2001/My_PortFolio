@@ -1,4 +1,7 @@
-// Fetches selected public repository metadata for the portfolio.
+﻿// Dynamically fetches all repositories (public and private with GITHUB_TOKEN)
+// and their README.md files from GitHub.
+//
+// Every new repository added to GitHub automatically appears in the portfolio.
 
 const TTL_PROJECTS_MS = 10 * 1000; // refresh project list every 15 minutes
 const TTL_README_MS = 10 * 1000;        // short 10-second cache
@@ -39,12 +42,6 @@ const PROJECT_OVERRIDES = {
     },
 };
 
-const FEATURED_REPOSITORIES = new Set([
-    "customs_yard_management_system",
-    "desktop-learn_control_panel",
-    "librarymanagementsystem_sl_customs",
-]);
-
 const formatTitle = (name) => {
     if (!name) return "";
     return name
@@ -53,6 +50,20 @@ const formatTitle = (name) => {
         .replace(/\b([A-Z]{2,})\b/g, (m) => m)
         .replace(/\b\w/g, (c) => c.toUpperCase())
         .trim();
+};
+
+const getGitHubToken = () => {
+    let token = (
+        process.env.GITHUB_TOKEN ||
+        process.env.GITHUB_PAT ||
+        process.env.GH_TOKEN ||
+        process.env.GITHUB_ACCESS_TOKEN ||
+        ""
+    ).trim();
+    if ((token.startsWith('"') && token.endsWith('"')) || (token.startsWith("'") && token.endsWith("'"))) {
+        token = token.slice(1, -1).trim();
+    }
+    return token;
 };
 
 const getGitHubUsername = () => {
@@ -70,6 +81,14 @@ const ghHeaders = (useAuth = true, accept = "application/vnd.github+json") => {
         "X-GitHub-Api-Version": "2022-11-28",
     };
 
+    if (useAuth) {
+        const token = getGitHubToken();
+        if (token) {
+            const cleanToken = token.replace(/^(Bearer|token)\s+/i, "").trim();
+            headers.Authorization = `Bearer ${cleanToken}`;
+        }
+    }
+
     return headers;
 };
 
@@ -79,14 +98,16 @@ const readmeCache = new Map();
 // GET /github-projects
 const getGithubProjects = async (req, res) => {
     const now = Date.now();
+    const token = getGitHubToken();
     const username = getGitHubUsername();
     const forceRefresh =
         req.query &&
         (req.query.refresh === "true" || req.query.nocache === "1" || req.query.nocache === "true");
 
+    const needsAuthRebuild = token && !projectsCache.authenticated;
     const isCacheStale = now - projectsCache.at >= TTL_PROJECTS_MS;
 
-    if (!forceRefresh && !isCacheStale && projectsCache.data.length > 0) {
+    if (!forceRefresh && !needsAuthRebuild && !isCacheStale && projectsCache.data.length > 0) {
         return res.status(200).json({
             projects: projectsCache.data,
             authenticated: projectsCache.authenticated,
@@ -95,10 +116,23 @@ const getGithubProjects = async (req, res) => {
     }
 
     try {
-        const endpoints = [{
-            url: `https://api.github.com/users/${username}/repos?per_page=100&sort=updated`,
-            authed: false,
-        }];
+        const endpoints = token
+            ? [
+                  {
+                      url: "https://api.github.com/user/repos?per_page=100&visibility=all&affiliation=owner,collaborator,organization_member&sort=updated",
+                      authed: true,
+                  },
+                  {
+                      url: `https://api.github.com/users/${username}/repos?per_page=100&sort=updated`,
+                      authed: false,
+                  },
+              ]
+            : [
+                  {
+                      url: `https://api.github.com/users/${username}/repos?per_page=100&sort=updated`,
+                      authed: false,
+                  },
+              ];
 
         let rawRepos = [];
         let authenticated = false;
@@ -121,9 +155,7 @@ const getGithubProjects = async (req, res) => {
 
         // Filter out fork copies and the user profile readme repository
         const filtered = rawRepos.filter((repo) => {
-            if (repo.private) return false;
             if (repo.fork) return false;
-            if (!FEATURED_REPOSITORIES.has(repo.name.toLowerCase())) return false;
             if (repo.name.toLowerCase() === username.toLowerCase()) return false;
             if (repo.name.toLowerCase() === "desktop-tutorial") return false;
             const lower = repo.name.toLowerCase();
@@ -136,7 +168,7 @@ const getGithubProjects = async (req, res) => {
             filtered.map(async (repo) => {
                 let techList = [];
                 try {
-                    const langRes = await fetch(repo.languages_url, { headers: ghHeaders(false) });
+                    const langRes = await fetch(repo.languages_url, { headers: ghHeaders(true) });
                     if (langRes.ok) {
                         const langs = await langRes.json();
                         techList = Object.entries(langs)
@@ -215,26 +247,19 @@ const getGithubProjectReadme = async (req, res) => {
 
     const username = getGitHubUsername();
     const fullName = rawRepo.includes("/") ? rawRepo : `${username}/${rawRepo}`;
-    const [owner, repoName] = fullName.split("/");
-    if (owner.toLowerCase() !== username.toLowerCase() || !FEATURED_REPOSITORIES.has((repoName || "").toLowerCase())) {
-        return res.status(404).json({ message: "Repository is not published in the portfolio", content: null });
-    }
     const now = Date.now();
 
+    // Check cache
+    const cached = readmeCache.get(fullName);
+    const forceFresh = Boolean(req.query.t || req.query.refresh);
+    if (!forceFresh && cached && now - cached.at < TTL_README_MS) {
+        return res.status(200).json({ content: cached.content, cached: true });
+    }
+
     try {
-        const repoResponse = await fetch(`https://api.github.com/repos/${username}/${repoName}`, { headers: ghHeaders(false) });
-        if (!repoResponse.ok || (await repoResponse.json()).private) {
-            return res.status(404).json({ message: "Public repository not found", content: null });
-        }
-        // Check cache only after confirming the repository is still public.
-        const cached = readmeCache.get(fullName);
-        const forceFresh = Boolean(req.query.t || req.query.refresh);
-        if (!forceFresh && cached && now - cached.at < TTL_README_MS) {
-            return res.status(200).json({ content: cached.content, cached: true });
-        }
         const url = `https://api.github.com/repos/${fullName}/readme`;
         const response = await fetch(url, {
-            headers: ghHeaders(false, "application/vnd.github.raw+json"),
+            headers: ghHeaders(true, "application/vnd.github.raw+json"),
         });
 
         if (!response.ok) {
@@ -255,7 +280,8 @@ const getGithubProjectReadme = async (req, res) => {
 };
 
 // GET /github-projects/image?repo=<owner>/<repo>&path=<relative/path>&ref=<branch>
-// Proxies assets only from explicitly selected public repositories.
+// Proxies an image (or any binary asset) from GitHub so private-repo assets
+// become viewable in the browser using the server's token.
 const getGithubProjectImage = async (req, res) => {
     const rawRepo = req.query.repo;
     const rawPath = req.query.path;
@@ -267,20 +293,12 @@ const getGithubProjectImage = async (req, res) => {
 
     const username = getGitHubUsername();
     const fullName = rawRepo.includes("/") ? rawRepo : `${username}/${rawRepo}`;
-    const [owner, repoName] = fullName.split("/");
-    if (owner.toLowerCase() !== username.toLowerCase() || !FEATURED_REPOSITORIES.has((repoName || "").toLowerCase())) {
-        return res.status(404).json({ message: "Asset is not published in the portfolio" });
-    }
     const cleanPath = rawPath.toString().replace(/^\.?\/+/, "");
 
     try {
-        const repoResponse = await fetch(`https://api.github.com/repos/${username}/${repoName}`, { headers: ghHeaders(false) });
-        if (!repoResponse.ok || (await repoResponse.json()).private) {
-            return res.status(404).json({ message: "Public repository not found" });
-        }
         const url = `https://api.github.com/repos/${fullName}/contents/${encodeURI(cleanPath)}${ref ? `?ref=${encodeURIComponent(ref)}` : ""}`;
         const metaRes = await fetch(url, {
-            headers: ghHeaders(false, "application/vnd.github+json"),
+            headers: ghHeaders(true, "application/vnd.github+json"),
         });
 
         if (!metaRes.ok) {
@@ -291,7 +309,7 @@ const getGithubProjectImage = async (req, res) => {
 
         // Prefer download_url (works for public and signed-for-private LFS/CDN assets)
         if (meta.download_url) {
-            const binRes = await fetch(meta.download_url);
+            const binRes = await fetch(meta.download_url, { headers: ghHeaders(true) });
             if (!binRes.ok) {
                 return res.status(binRes.status).json({ message: "Asset download failed" });
             }

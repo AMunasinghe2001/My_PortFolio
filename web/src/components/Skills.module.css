@@ -1,58 +1,152 @@
 .grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(270px, 1fr));
   gap: 22px;
-  align-items: stretch;
+  align-items: start;
 }
 
 .card {
-  padding: 28px 26px;
+  padding: 30px 26px;
 }
 
 .cardTitle {
-  font-size: 1.08rem;
-  margin-bottom: 20px;
+  font-size: 1.12rem;
+  margin-bottom: 24px;
   padding-bottom: 14px;
   border-bottom: 1px solid var(--glass-border);
-  background: linear-gradient(120deg, #fff, var(--aqua));
+  background: linear-gradient(120deg, #ffffff, var(--aqua));
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
 }
 
-.tags {
+.bars {
   display: flex;
-  flex-wrap: wrap;
+  flex-direction: column;
+  gap: 17px;
+}
+
+.barHead {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  margin-bottom: 7px;
   gap: 10px;
-  padding: 0;
-  margin: 0;
-  list-style: none;
 }
 
-.tag,
-.skeletonTag {
-  display: inline-flex;
-  align-items: center;
-  min-height: 36px;
-  padding: 8px 13px;
-  border: 1px solid var(--glass-border);
-  border-radius: var(--radius-pill);
-  background: rgba(10, 208, 220, 0.08);
+.barTitle {
+  font-size: 0.9rem;
+  font-weight: 500;
   color: var(--text);
-  font-size: 0.86rem;
 }
 
-.skeletonTag {
-  width: 78px;
-  background: linear-gradient(90deg, rgba(255,255,255,.04), rgba(126,249,255,.12), rgba(255,255,255,.04));
+.barPct {
+  font-size: 0.79rem;
+  font-weight: 600;
+  color: var(--teal-400);
+  flex-shrink: 0;
+}
+
+.track {
+  height: 8px;
+  border-radius: var(--radius-pill);
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  overflow: hidden;
+}
+
+.fill {
+  display: block;
+  height: 100%;
+  border-radius: var(--radius-pill);
+  background: linear-gradient(90deg, var(--teal-600), var(--aqua));
+  box-shadow: 0 0 14px rgba(10, 208, 220, 0.55);
+  /* Width starts at 0 and animates once the bar is scrolled into view. */
+  transition: width 1.25s var(--ease);
+}
+
+/* ---- Skeleton Shimmer Loader ---- */
+.skeletonItem {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.skeletonHead {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.skeletonTitle {
+  height: 14px;
+  width: 42%;
+  border-radius: var(--radius-pill);
+  background: linear-gradient(
+    90deg,
+    rgba(255, 255, 255, 0.04) 0%,
+    rgba(126, 249, 255, 0.12) 50%,
+    rgba(255, 255, 255, 0.04) 100%
+  );
   background-size: 200% 100%;
   animation: shimmer 1.8s infinite ease-in-out;
 }
 
+.skeletonPct {
+  height: 12px;
+  width: 16%;
+  border-radius: var(--radius-pill);
+  background: linear-gradient(
+    90deg,
+    rgba(255, 255, 255, 0.04) 0%,
+    rgba(126, 249, 255, 0.12) 50%,
+    rgba(255, 255, 255, 0.04) 100%
+  );
+  background-size: 200% 100%;
+  animation: shimmer 1.8s infinite ease-in-out;
+}
+
+.skeletonTrack {
+  height: 8px;
+  border-radius: var(--radius-pill);
+  background: linear-gradient(
+    90deg,
+    rgba(255, 255, 255, 0.03) 0%,
+    rgba(10, 208, 220, 0.14) 50%,
+    rgba(255, 255, 255, 0.03) 100%
+  );
+  background-size: 200% 100%;
+  animation: shimmer 1.8s infinite ease-in-out;
+  border: 1px solid rgba(255, 255, 255, 0.05);
+}
+
 @keyframes shimmer {
-  to { background-position: -200% 0; }
+  0% {
+    background-position: 200% 0;
+  }
+  100% {
+    background-position: -200% 0;
+  }
+}
+
+.fadeIn {
+  animation: fadeIn 0.4s var(--ease) forwards;
+}
+
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 
 @media (max-width: 768px) {
-  .card { padding: 24px 20px; }
+  .card {
+    padding: 26px 22px;
+  }
 }
+

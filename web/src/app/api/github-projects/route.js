@@ -74,13 +74,6 @@ const PROJECT_OVERRIDES = {
   },
 };
 
-// Only these explicitly selected projects may appear in the public project API.
-const FEATURED_REPOSITORIES = new Set([
-  "customs_yard_management_system",
-  "desktop-learn_control_panel",
-  "librarymanagementsystem_sl_customs",
-]);
-
 const formatTitle = (name) => {
   if (!name) return "";
   return name
@@ -89,6 +82,19 @@ const formatTitle = (name) => {
     .replace(/\b([A-Z]{2,})\b/g, (m) => m)
     .replace(/\b\w/g, (c) => c.toUpperCase())
     .trim();
+};
+
+const getGitHubToken = () => {
+  let token = (
+    process.env.GITHUB_TOKEN ||
+    process.env.GITHUB_PAT ||
+    process.env.GH_TOKEN ||
+    ""
+  ).trim();
+  if ((token.startsWith('"') && token.endsWith('"')) || (token.startsWith("'") && token.endsWith("'"))) {
+    token = token.slice(1, -1).trim();
+  }
+  return token;
 };
 
 const getGitHubUsername = () => {
@@ -103,30 +109,68 @@ const getGitHubUsername = () => {
   return username;
 };
 
-const ghHeaders = (accept = "application/vnd.github+json") => {
+const ghHeaders = (useAuth = true, accept = "application/vnd.github+json") => {
   const headers = {
     Accept: accept,
     "User-Agent": "portfolio-web-projects",
     "X-GitHub-Api-Version": "2022-11-28",
   };
 
+  if (useAuth) {
+    const token = getGitHubToken();
+    if (token) {
+      const cleanToken = token.replace(/^(Bearer|token)\s+/i, "").trim();
+      headers.Authorization = `Bearer ${cleanToken}`;
+    }
+  }
+
   return headers;
+};
+
+// Fetch admin/MongoDB projects from backend API to apply admin overrides
+const fetchAdminProjects = async () => {
+  try {
+    const backendUrl =
+      process.env.NEXT_PUBLIC_API_URL || "https://my-port-folio-livid.vercel.app";
+    const res = await fetch(`${backendUrl}/projects?t=${Date.now()}`, { cache: "no-store" });
+    if (res.ok) {
+      const data = await res.json();
+      return Array.isArray(data.projects) ? data.projects : [];
+    }
+  } catch {}
+  return [];
 };
 
 export async function GET() {
   try {
+    const token = getGitHubToken();
     const username = getGitHubUsername();
-    const endpoints = [{
-      url: `https://api.github.com/users/${username}/repos?per_page=100&sort=updated`,
-      authed: false,
-    }];
+
+    // Include owner, collaborator, and organization_member repos
+    const endpoints = token
+      ? [
+          {
+            url: "https://api.github.com/user/repos?per_page=100&visibility=all&affiliation=owner,collaborator,organization_member&sort=updated",
+            authed: true,
+          },
+          {
+            url: `https://api.github.com/users/${username}/repos?per_page=100&sort=updated`,
+            authed: false,
+          },
+        ]
+      : [
+          {
+            url: `https://api.github.com/users/${username}/repos?per_page=100&sort=updated`,
+            authed: false,
+          },
+        ];
 
     let rawRepos = [];
     let authenticated = false;
 
     for (const { url, authed } of endpoints) {
       try {
-        const res = await fetch(url, { headers: ghHeaders(), cache: "no-store" });
+        const res = await fetch(url, { headers: ghHeaders(authed), cache: "no-store" });
         if (res.ok) {
           const data = await res.json();
           if (Array.isArray(data) && data.length > 0) {
@@ -141,10 +185,8 @@ export async function GET() {
     }
 
     const filtered = rawRepos.filter((repo) => {
-      if (repo.private) return false;
       if (repo.fork) return false;
       const lower = repo.name.toLowerCase();
-      if (!FEATURED_REPOSITORIES.has(lower)) return false;
       if (lower === username.toLowerCase()) return false;
       if (lower === "desktop-tutorial") return false;
       // Filter out deleted/obsolete repos
@@ -159,12 +201,15 @@ export async function GET() {
       return true;
     });
 
+    // Also fetch Admin Panel projects to enable live overrides
+    const adminProjects = await fetchAdminProjects();
+
     const projects = await Promise.all(
       filtered.map(async (repo) => {
         let techList = [];
         try {
           const langRes = await fetch(repo.languages_url, {
-            headers: ghHeaders(),
+            headers: ghHeaders(true),
             cache: "no-store",
           });
           if (langRes.ok) {
@@ -185,11 +230,30 @@ export async function GET() {
         const lowerName = repo.name.toLowerCase();
         const baseOverride = PROJECT_OVERRIDES[lowerName];
 
-        const title = baseOverride?.title || formatTitle(repo.name);
-        const description = baseOverride?.description || repo.description || `A ${techList[0] || "software"} project developed by Anushanga Munasinghe.`;
-        const technology = baseOverride?.technology || (techList.length > 0 ? techList.join(" | ") : "Software Development");
-        const image = KNOWN_IMAGES[lowerName] || null;
-        const liveUrl = repo.homepage || "";
+        // Check if an Admin Panel entry matches this repo
+        const repoUrlLower = (repo.html_url || "").toLowerCase();
+        const adminMatch = adminProjects.find((ap) => {
+          if (ap.url && ap.url.toLowerCase() === repoUrlLower) return true;
+          if (ap.rawName && ap.rawName.toLowerCase() === lowerName) return true;
+          if (ap.title && ap.title.toLowerCase() === lowerName) return true;
+          return false;
+        });
+
+        // Priority: Admin Panel edit > Config override > GitHub metadata
+        const title =
+          adminMatch?.title || baseOverride?.title || formatTitle(repo.name);
+        const description =
+          adminMatch?.description ||
+          baseOverride?.description ||
+          repo.description ||
+          `A ${techList[0] || "software"} project developed by Anushanga Munasinghe.`;
+        const technology =
+          adminMatch?.technology ||
+          baseOverride?.technology ||
+          (techList.length > 0 ? techList.join(" | ") : "Software Development");
+        const image =
+          adminMatch?.image || KNOWN_IMAGES[lowerName] || null;
+        const liveUrl = adminMatch?.liveUrl || repo.homepage || "";
 
         const isCollaborator =
           Boolean(repo.owner && repo.owner.login && repo.owner.login.toLowerCase() !== username.toLowerCase());
@@ -216,6 +280,34 @@ export async function GET() {
         };
       })
     );
+
+    // Also include any Admin Panel projects that are not linked to a GitHub repo
+    for (const ap of adminProjects) {
+      const alreadyIncluded = projects.some(
+        (p) =>
+          (ap.url && p.url && ap.url.toLowerCase() === p.url.toLowerCase()) ||
+          (ap.title && p.title && ap.title.toLowerCase() === p.title.toLowerCase())
+      );
+      if (!alreadyIncluded && ap.title) {
+        projects.push({
+          _id: ap._id || String(Math.random()),
+          id: ap._id || String(Math.random()),
+          title: ap.title,
+          repoName: ap.url ? ap.url.replace(/^https?:\/\/github\.com\//i, "") : "",
+          rawName: ap.title,
+          isCollaborator: false,
+          description: ap.description || `Project developed by Anushanga Munasinghe.`,
+          technology: ap.technology || "Software Development",
+          techList: ap.technology ? ap.technology.split("|").map((s) => s.trim()) : [],
+          url: ap.url || "",
+          liveUrl: ap.liveUrl || "",
+          isPrivate: false,
+          image: ap.image || null,
+          updatedAt: ap.updatedAt || ap.createdAt || new Date().toISOString(),
+          createdAt: ap.createdAt || new Date().toISOString(),
+        });
+      }
+    }
 
     projects.sort((a, b) => new Date(b.updatedAt) - new Date(a.updatedAt));
 

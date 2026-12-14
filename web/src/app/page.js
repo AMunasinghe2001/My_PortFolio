@@ -4,7 +4,7 @@ import About from "@/components/About";
 import Journey from "@/components/Journey";
 import Skills from "@/components/Skills";
 import Projects from "@/components/Projects";
-import BuildApproach from "@/components/BuildApproach";
+import Services from "@/components/Services";
 import Contact from "@/components/Contact";
 import Footer from "@/components/Footer";
 
@@ -17,11 +17,11 @@ export default function HomePage() {
       <Nav />
       <main>
         <Hero />
-        <Projects />
-        <BuildApproach />
-        <Skills />
-        <Journey />
         <About />
+        <Journey />
+        <Skills />
+        <Projects />
+        <Services />
         <Contact />
       </main>
       <Footer />
