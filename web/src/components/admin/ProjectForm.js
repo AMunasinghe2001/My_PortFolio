@@ -50,12 +50,10 @@ export default function ProjectForm({
 
     try {
       if (isEdit) {
-        try {
-          await api.put(`/projects/${projectId}`, fd);
-        } catch (putErr) {
-          // If PUT failed (e.g. ID is a GitHub node_id not yet saved in MongoDB), create/upsert it via POST
-          await api.post("/projects", fd);
-        }
+        // The backend resolves a new GitHub project by its repository URL and
+        // stores the admin-edited fields as an override. Keep PUT failures
+        // visible instead of accidentally creating a duplicate via POST.
+        await api.put(`/projects/${projectId}`, fd);
       } else {
         await api.post("/projects", fd);
       }

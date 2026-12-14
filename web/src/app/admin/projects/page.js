@@ -12,12 +12,57 @@ export default function ProjectsManagerPage() {
   const [loading, setLoading] = useState(true);
   const [msg, setMsg] = useState(null);
 
-  const load = useCallback(() => {
-    api
-      .get("/projects")
-      .then((res) => setProjects((res.data?.projects || []).slice().reverse()))
-      .catch(() => setMsg({ type: "error", text: "Failed to load projects." }))
-      .finally(() => setLoading(false));
+  const load = useCallback(async () => {
+    setLoading(true);
+    setMsg(null);
+    try {
+      // The backend list can contain saved admin edits, while GitHub supplies
+      // repositories that have not been customized yet. Show both in the CMS.
+      const [savedResult, githubResult] = await Promise.allSettled([
+        api.get(`/projects?t=${Date.now()}`),
+        fetch(`/api/github-projects?t=${Date.now()}`, { cache: "no-store" }).then((res) => {
+          if (!res.ok) throw new Error("GitHub projects could not be loaded");
+          return res.json();
+        }),
+      ]);
+
+      const saved = savedResult.status === "fulfilled"
+        ? savedResult.value.data?.projects || []
+        : [];
+      const github = githubResult.status === "fulfilled"
+        ? githubResult.value?.projects || []
+        : [];
+      const byUrl = new Map();
+      const byTitle = new Map();
+      const merged = [];
+
+      // GitHub objects already contain any matching saved admin overrides.
+      for (const project of github) {
+        merged.push(project);
+        if (project.url) byUrl.set(project.url.toLowerCase(), project);
+        if (project.title) byTitle.set(project.title.toLowerCase(), project);
+      }
+      // Keep manually-created projects that do not have a GitHub repository.
+      for (const project of saved) {
+        const match = (project.url && byUrl.get(project.url.toLowerCase())) ||
+          (project.title && byTitle.get(project.title.toLowerCase()));
+        if (!match) merged.push(project);
+      }
+
+      merged.sort((a, b) => new Date(b.updatedAt || b.createdAt || 0) - new Date(a.updatedAt || a.createdAt || 0));
+      setProjects(merged);
+      if (savedResult.status === "rejected" && githubResult.status === "rejected") {
+        setMsg({ type: "error", text: "Failed to load projects." });
+      } else if (githubResult.status === "rejected") {
+        setMsg({ type: "error", text: "GitHub projects could not be loaded. Showing saved projects only." });
+      } else if (savedResult.status === "rejected") {
+        setMsg({ type: "error", text: "Saved project edits could not be loaded. Showing GitHub projects." });
+      }
+    } catch {
+      setMsg({ type: "error", text: "Failed to load projects." });
+    } finally {
+      setLoading(false);
+    }
   }, []);
 
   useEffect(load, [load]);
@@ -26,7 +71,7 @@ export default function ProjectsManagerPage() {
     if (!window.confirm(`Delete project "${p.title}"? This cannot be undone.`)) return;
     try {
       await api.delete(`/projects/${p._id}`);
-      setMsg({ type: "success", text: `Deleted "${p.title}".` });
+      setMsg({ type: "success", text: `Removed "${p.title}".` });
       load();
     } catch (err) {
       setMsg({ type: "error", text: err.response?.data?.message || "Delete failed." });
