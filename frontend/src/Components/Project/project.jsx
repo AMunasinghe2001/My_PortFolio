@@ -1,8 +1,8 @@
-import React, { useState, useEffect } from 'react';
+import React, { Suspense, lazy, useState, useEffect } from 'react';
 import api from '../../api/axios';
 import './project.css';
 import { FaLink, FaGithub, FaExternalLinkAlt, FaTimes, FaLock, FaBookOpen } from 'react-icons/fa';
-import MarkdownRenderer from './MarkdownRenderer';
+const MarkdownRenderer = lazy(() => import('./MarkdownRenderer'));
 
 // Bundled images used as a fallback when the API is empty or unreachable.
 import portfolio from './img/portfolio.jpg';
@@ -118,20 +118,20 @@ function Project() {
             .then((res) => {
                 const data = res.data?.projects;
                 if (Array.isArray(data) && data.length) {
-                    setProjects(data);
+                    setProjects(sanitizeProjectsList(data));
                     return;
                 }
                 // Fallback to /projects
                 return api.get('/projects').then((pRes) => {
                     const pData = pRes.data?.projects;
-                    if (Array.isArray(pData) && pData.length) setProjects(pData);
+                    if (Array.isArray(pData) && pData.length) setProjects(sanitizeProjectsList(pData));
                 });
             })
             .catch(() => {
                 api.get('/projects')
                     .then((res) => {
                         const data = res.data?.projects;
-                        if (Array.isArray(data) && data.length) setProjects(data);
+                        if (Array.isArray(data) && data.length) setProjects(sanitizeProjectsList(data));
                     })
                     .catch((err) => {
                         console.error("Projects fetch failed", err);
@@ -342,10 +342,12 @@ function Project() {
                                 </p>
                             ) : readme ? (
                                 <div className="readme-fade-wrap" style={{ flex: 1, overflowY: 'auto', paddingRight: 8, marginBottom: 20 }}>
-                                    <MarkdownRenderer
-                                        content={readme}
-                                        repoFullName={selected.repoName || (selected.rawName ? `AMunasinghe2001/${selected.rawName}` : undefined)}
-                                    />
+                                    <Suspense fallback={<p>Loading README renderer...</p>}>
+                                        <MarkdownRenderer
+                                            content={readme}
+                                            repoFullName={selected.repoName || (selected.rawName ? `AMunasinghe2001/${selected.rawName}` : undefined)}
+                                        />
+                                    </Suspense>
                                 </div>
                             ) : (
                                 <div className="readme-fade-wrap">

@@ -5,7 +5,7 @@ import rehypeRaw from "rehype-raw";
 import "./MarkdownRenderer.css";
 
 const API_BASE =
-  process.env.REACT_APP_API_URL || "https://my-port-folio-livid.vercel.app";
+  import.meta.env.VITE_API_URL || "https://my-port-folio-livid.vercel.app";
 
 const isAbsoluteUrl = (src) =>
   /^(https?:)?\/\//i.test(src) || src.startsWith("data:") || src.startsWith("#");

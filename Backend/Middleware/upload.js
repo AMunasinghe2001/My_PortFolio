@@ -1,29 +1,50 @@
 const multer = require("multer");
-const { CloudinaryStorage } = require("multer-storage-cloudinary");
 const cloudinary = require("../config/cloudinary");
 
-// Stores uploads on Cloudinary. Images go to the "image" resource type;
-// PDFs (e.g. the resume) go to "raw" so they download/serve correctly.
-const storage = new CloudinaryStorage({
-    cloudinary,
-    params: async (req, file) => {
+// Keep Multer uploads compatible with Cloudinary SDK v2. The old
+// multer-storage-cloudinary adapter only supports Cloudinary SDK v1.
+const storage = {
+    _handleFile(req, file, callback) {
         const isPdf = file.mimetype === "application/pdf";
+        let callbackCalled = false;
+        const done = (error, result) => {
+            if (callbackCalled) return;
+            callbackCalled = true;
+            callback(error, result);
+        };
+        const options = {
+            folder: "portfolio",
+            resource_type: isPdf ? "raw" : "image",
+        };
+
         if (isPdf) {
-            // Store the resume as raw with a fixed ".pdf" public_id so the
-            // delivery URL ends in .pdf and downloads as a real PDF file.
-            return {
-                folder: "portfolio",
-                resource_type: "raw",
-                public_id: "resume.pdf",
-                overwrite: true,
-                unique_filename: false,
-                use_filename: false,
-            };
+            options.public_id = "resume.pdf";
+            options.overwrite = true;
+            options.unique_filename = false;
+            options.use_filename = false;
         }
-        return { folder: "portfolio", resource_type: "image" };
+
+        const stream = cloudinary.uploader.upload_stream(options, (error, result) => {
+            if (error) return done(error);
+            return done(null, {
+                filename: result.public_id,
+                path: result.secure_url,
+                size: result.bytes,
+                resource_type: result.resource_type,
+            });
+        });
+
+        file.stream.on("error", done);
+        file.stream.pipe(stream);
     },
-});
 
-const upload = multer({ storage });
+    _removeFile(req, file, callback) {
+        cloudinary.uploader.destroy(
+            file.filename,
+            { resource_type: file.resource_type || "image" },
+            (error) => callback(error)
+        );
+    },
+};
 
-module.exports = upload;
+module.exports = multer({ storage });

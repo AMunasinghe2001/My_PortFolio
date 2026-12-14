@@ -1,9 +1,9 @@
 import axios from "axios";
 
-// Base URL of the backend API. Set REACT_APP_API_URL in .env (local) or in
+// Base URL of the backend API. Set VITE_API_URL in .env (local) or in
 // Vercel (production). Falls back to the deployed backend.
 const baseURL =
-    process.env.REACT_APP_API_URL || "https://my-port-folio-livid.vercel.app";
+    import.meta.env.VITE_API_URL || "https://my-port-folio-livid.vercel.app";
 
 const api = axios.create({ baseURL });
 

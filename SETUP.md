@@ -66,7 +66,7 @@ npm run dev             # http://localhost:5000
 ```bash
 cd frontend
 npm install
-npm start               # http://localhost:3000  (uses REACT_APP_API_URL from frontend/.env)
+npm start               # http://localhost:5173  (uses VITE_API_URL from frontend/.env)
 ```
 
 ---
@@ -98,7 +98,7 @@ Then redeploy. (Run `npm run seed:admin` / `npm run seed` once locally against t
 ### Frontend (project: `anushanga-munasinghe`)
 Set:
 ```
-REACT_APP_API_URL = https://my-port-folio-livid.vercel.app
+VITE_API_URL = https://my-port-folio-livid.vercel.app
 ```
 Redeploy.
 

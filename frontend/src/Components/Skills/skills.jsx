@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import Skill from "./skill.js";
+import Skill from "./skill";
 import api from "../../api/axios";
 import "./skills.css";
 
