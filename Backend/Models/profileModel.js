@@ -15,6 +15,7 @@ const profileSchema = new mongoose.Schema(
 
         // ---- About ----
         aboutHeading: { type: String, default: "About Me" },
+        aboutDescription: { type: String, default: "I turn day-to-day business challenges into reliable software, with a focus on POS, inventory, and AI-assisted workflows." },
         aboutParagraphs: { type: [String], default: [] },
         aboutImage: { type: String, default: "" },
 

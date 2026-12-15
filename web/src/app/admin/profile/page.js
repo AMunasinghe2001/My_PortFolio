@@ -6,6 +6,8 @@ import { PageHeader, Message, Panel, Grid2, Hint } from "@/components/admin/ui";
 import { DEFAULT_CAPABILITY_TAGS, getCapabilityTags, parseCapabilityTags } from "@/lib/capabilityTags";
 import styles from "./profile.module.css";
 
+const DEFAULT_ABOUT_DESCRIPTION = "I turn day-to-day business challenges into reliable software, with a focus on POS, inventory, and AI-assisted workflows.";
+
 const splitLines = (str) =>
   (str || "")
     .split("\n")
@@ -19,6 +21,7 @@ const EMPTY = {
   capabilityTags: DEFAULT_CAPABILITY_TAGS.join("\n"),
   intro: "",
   aboutHeading: "",
+  aboutDescription: DEFAULT_ABOUT_DESCRIPTION,
   aboutParagraphs: "",
   resumeUrl: "",
   footerTagline: "",
@@ -58,6 +61,7 @@ export default function ProfileEditorPage() {
           capabilityTags: getCapabilityTags(p.capabilityTags).join("\n"),
           intro: p.intro || "",
           aboutHeading: p.aboutHeading || "",
+          aboutDescription: p.aboutDescription || DEFAULT_ABOUT_DESCRIPTION,
           aboutParagraphs: (p.aboutParagraphs || []).join("\n"),
           resumeUrl: p.resumeUrl || "",
           footerTagline: p.footerTagline || "",
@@ -98,6 +102,7 @@ export default function ProfileEditorPage() {
       fd.append("name", form.name);
       fd.append("intro", form.intro);
       fd.append("aboutHeading", form.aboutHeading);
+      fd.append("aboutDescription", form.aboutDescription);
       fd.append("resumeUrl", form.resumeUrl);
       fd.append("footerTagline", form.footerTagline);
       fd.append("copyrightName", form.copyrightName);
@@ -228,6 +233,18 @@ export default function ProfileEditorPage() {
             <div className="field">
               <label htmlFor="aboutHeading">About heading</label>
               <input id="aboutHeading" type="text" name="aboutHeading" value={form.aboutHeading} onChange={change} />
+            </div>
+
+            <div className="field">
+              <label htmlFor="aboutDescription">About description</label>
+              <textarea
+                id="aboutDescription"
+                name="aboutDescription"
+                value={form.aboutDescription}
+                onChange={change}
+                rows={2}
+              />
+              <span className="hint">A short introduction shown under the About Me heading. Suggested copy: I turn day-to-day business challenges into reliable software, with a focus on POS, inventory, and AI-assisted workflows.</span>
             </div>
 
             <div className="field">
