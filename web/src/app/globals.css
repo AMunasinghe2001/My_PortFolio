@@ -69,7 +69,7 @@ body {
 html {
   scroll-behavior: smooth;
   /* Anchor jumps clear the fixed navbar. */
-  scroll-padding-top: calc(var(--nav-h) + 16px);
+  scroll-padding-top: calc(var(--nav-h) + 24px);
   -webkit-text-size-adjust: 100%;
 }
 
@@ -277,7 +277,11 @@ p {
 .section {
   position: relative;
   padding: 108px 24px;
-  scroll-margin-top: var(--nav-h);
+}
+
+/* All anchored page sections, including the hero, clear the floating nav. */
+section[id] {
+  scroll-margin-top: calc(var(--nav-h) + 24px);
 }
 
 .container {

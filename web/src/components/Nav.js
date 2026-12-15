@@ -45,11 +45,9 @@ export default function Nav() {
       const sections = getSections();
       if (!sections.length) return;
 
-      // Pick the section whose top is nearest the reading line just below the
-      // navbar. A simple "last section above the line" test doesn't work here:
-      // sections carry large vertical padding, so after an anchor scroll a
-      // section's box top sits well below the navbar even though it is the one
-      // on screen — that lagged the highlight a full section behind.
+      // Keep a section active for its full height. Projects can be much taller
+      // than the other sections, so comparing only section tops incorrectly
+      // hands the highlight to Services while the reader is still in Projects.
       const navH =
         parseFloat(
           getComputedStyle(document.documentElement).getPropertyValue("--nav-h")
@@ -59,12 +57,15 @@ export default function Nav() {
       let current = sections[0].id;
       let best = Infinity;
       for (const el of sections) {
-        // getBoundingClientRect is viewport-relative, so it stays correct
-        // regardless of offset parents or transforms on ancestors.
-        const top = el.getBoundingClientRect().top;
-        // Sections already scrolled past are penalised so the upcoming one
-        // only takes over as it actually arrives.
-        const distance = top <= line ? line - top : (top - line) * 3;
+        const { top, bottom } = el.getBoundingClientRect();
+        if (top <= line && bottom > line) {
+          current = el.id;
+          best = 0;
+          break;
+        }
+
+        // If the reading line is in a gap, select the closest section edge.
+        const distance = line < top ? top - line : line - bottom;
         if (distance < best) {
           best = distance;
           current = el.id;

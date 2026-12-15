@@ -364,8 +364,8 @@ export default function Projects() {
             : projects.map((project, i) => (
                 <article
                   key={project._id || project.id || i}
-                  className={`glass glass-hover ${styles.card} reveal`}
-                  style={{ transitionDelay: `${(i % 3) * 0.08}s` }}
+                  className={`glass glass-hover ${styles.card} ${i % 2 ? styles.cardReverse : ""} reveal`}
+                  style={{ transitionDelay: `${(i % 2) * 0.08}s` }}
                   role="button"
                   tabIndex={0}
                   onClick={() => setSelected(project)}
@@ -377,23 +377,6 @@ export default function Projects() {
                   }}
                   aria-label={`View details for ${project.title}`}
                 >
-                  <div className={styles.badges}>
-                    {project.isCollaborator && (
-                      <span className={styles.badge} style={{ background: "rgba(20, 184, 166, 0.25)", color: "#2dd4bf", borderColor: "rgba(45, 212, 191, 0.4)", marginRight: 6 }}>
-                        Group Project
-                      </span>
-                    )}
-                    {project.isPrivate ? (
-                      <span className={`${styles.badge} ${styles.badgePrivate}`}>
-                        <FaLock style={{ marginRight: 4 }} /> Private
-                      </span>
-                    ) : (
-                      <span className={`${styles.badge} ${styles.badgePublic}`}>
-                        Public
-                      </span>
-                    )}
-                  </div>
-
                   <div className={styles.thumb}>
                     {isDisplayable(project.image) ? (
                       // eslint-disable-next-line @next/next/no-img-element
@@ -414,13 +397,16 @@ export default function Projects() {
                   </div>
 
                   <div className={styles.body}>
+                    <span className={styles.projectIndex}>PROJECT {String(i + 1).padStart(2, "0")}</span>
                     <h3 className={styles.title}>{project.title}</h3>
-                    <div className={styles.techList} aria-label="Technologies">
-                      {formatTechnology(project.technology).map((label, j) => (
-                        <span className={styles.techTag} key={`${label}-${j}`}>{label}</span>
-                      ))}
+                    <div className={styles.overview}>
+                      <span className={styles.detailLabel}>Overview</span>
+                      <p className={styles.desc}>{project.description}</p>
                     </div>
-                    <p className={styles.desc}>{project.description}</p>
+                    <p className={styles.stackLine}>
+                      <span className={styles.detailLabel}>Stack</span>
+                      <span>{formatTechnology(project.technology).join(" · ")}</span>
+                    </p>
                     <span className={styles.hint}>
                       View details & README <FaArrowRight />
                     </span>
