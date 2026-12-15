@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import Image from "next/image";
 import { FaDownload, FaArrowRight } from "react-icons/fa";
 import { getCachedProfile, fetchProfile } from "@/lib/profile";
+import { getCapabilityTags } from "@/lib/capabilityTags";
 import CursorField from "./CursorField";
 import styles from "./Hero.module.css";
 
@@ -56,6 +57,7 @@ export default function Hero() {
 
   const titles = profile.jobTitles?.length ? profile.jobTitles : FALLBACK.jobTitles;
   const typed = useTypewriter(titles);
+  const capabilityTags = getCapabilityTags(profile.capabilityTags);
 
   return (
     <section id="home" className={styles.hero}>
@@ -77,6 +79,10 @@ export default function Hero() {
           </div>
 
           <p className={styles.intro}>{profile.intro}</p>
+
+          <ul className={styles.capabilityTags} aria-label="Areas of development">
+            {capabilityTags.map((tag) => <li className={styles.capabilityTag} key={tag}>{tag}</li>)}
+          </ul>
 
           <div className={styles.ctas}>
             <a

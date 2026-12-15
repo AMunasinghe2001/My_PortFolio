@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import api from "@/lib/api";
 import { PageHeader, Message, Panel, Grid2, Hint } from "@/components/admin/ui";
+import { DEFAULT_CAPABILITY_TAGS, getCapabilityTags, parseCapabilityTags } from "@/lib/capabilityTags";
 import styles from "./profile.module.css";
 
 const splitLines = (str) =>
@@ -15,6 +16,7 @@ const EMPTY = {
   greeting: "",
   name: "",
   jobTitles: "",
+  capabilityTags: DEFAULT_CAPABILITY_TAGS.join("\n"),
   intro: "",
   aboutHeading: "",
   aboutParagraphs: "",
@@ -52,6 +54,7 @@ export default function ProfileEditorPage() {
           greeting: p.greeting || "",
           name: p.name || "",
           jobTitles: (p.jobTitles || []).join("\n"),
+          capabilityTags: getCapabilityTags(p.capabilityTags).join("\n"),
           intro: p.intro || "",
           aboutHeading: p.aboutHeading || "",
           aboutParagraphs: (p.aboutParagraphs || []).join("\n"),
@@ -97,6 +100,7 @@ export default function ProfileEditorPage() {
       fd.append("footerTagline", form.footerTagline);
       fd.append("copyrightName", form.copyrightName);
       fd.append("jobTitles", JSON.stringify(splitLines(form.jobTitles)));
+      fd.append("capabilityTags", JSON.stringify(parseCapabilityTags(form.capabilityTags)));
       fd.append("aboutParagraphs", JSON.stringify(splitLines(form.aboutParagraphs)));
       fd.append("social", JSON.stringify(form.social));
       if (heroFile) fd.append("heroImage", heroFile);
@@ -154,6 +158,18 @@ export default function ProfileEditorPage() {
             <div className="field">
               <label htmlFor="intro">Intro paragraph</label>
               <textarea id="intro" name="intro" value={form.intro} onChange={change} />
+            </div>
+
+            <div className="field">
+              <label htmlFor="capabilityTags">Capability / Scope tags</label>
+              <textarea
+                id="capabilityTags"
+                name="capabilityTags"
+                value={form.capabilityTags}
+                onChange={change}
+                rows={3}
+              />
+              <span className="hint">Separate tags with commas or new lines. Leave empty to show the default capabilities.</span>
             </div>
 
             <Grid2>

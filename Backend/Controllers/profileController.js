@@ -52,6 +52,21 @@ const updateProfile = async (req, res) => {
             }
         });
 
+        if (Object.prototype.hasOwnProperty.call(body, "capabilityTags")) {
+            let tags = body.capabilityTags;
+            if (typeof tags === "string") {
+                try {
+                    const parsed = JSON.parse(tags);
+                    tags = Array.isArray(parsed) ? parsed : tags.split(/[\r\n,]+/);
+                } catch (_) {
+                    tags = tags.split(/[\r\n,]+/);
+                }
+            }
+            body.capabilityTags = Array.isArray(tags)
+                ? [...new Set(tags.filter((tag) => typeof tag === "string").map((tag) => tag.trim()).filter(Boolean))].slice(0, 20)
+                : [];
+        }
+
         // social may arrive as a JSON string.
         if (typeof body.social === "string") {
             try { body.social = JSON.parse(body.social); } catch (_) { /* leave as-is */ }

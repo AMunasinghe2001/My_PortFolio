@@ -8,6 +8,7 @@ const profileSchema = new mongoose.Schema(
         greeting: { type: String, default: "Hello, It's Me..." },
         name: { type: String, default: "" },
         jobTitles: { type: [String], default: [] },
+        capabilityTags: { type: [String], default: [] },
         intro: { type: String, default: "" },
         resumeUrl: { type: String, default: "" },
         heroImage: { type: String, default: "" },
