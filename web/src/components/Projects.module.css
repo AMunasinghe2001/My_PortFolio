@@ -263,7 +263,7 @@
 
 .modal {
   position: relative;
-  width: min(100%, 820px);
+  width: min(100%, 980px);
   height: min(88vh, 760px);
   max-height: 90vh;
   display: flex;
@@ -374,14 +374,14 @@
 }
 
 .modalScrollArea {
-  padding: 26px 32px;
+  padding: 18px 32px;
   overflow-y: auto;
   flex: 1;
 }
 
 .modalProjectVisual {
   position: relative;
-  margin: 0 0 26px;
+  margin: 0 0 18px;
   overflow: hidden;
   border: 1px solid rgba(126, 249, 255,  0.2);
   border-radius: 18px;
@@ -389,12 +389,22 @@
   box-shadow: 0 16px 36px rgba(0, 0, 0, 0.28), inset 0 0 30px rgba(10, 208, 220, 0.04);
 }
 
+.modalImageFrame {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  min-height: 0;
+  padding: 12px 18px 8px;
+}
+
 .modalProjectImage {
   display: block;
-  width: 100%;
-  height: clamp(210px, 34vw, 390px);
+  width: auto;
+  height: auto;
+  max-width: 100%;
+  max-height: min(34vh, 360px);
   object-fit: contain;
-  padding: 14px;
+  object-position: center;
 }
 
 .modalProjectCaption {
@@ -493,6 +503,13 @@
   }
   .modalScrollArea {
     padding: 20px;
+  }
+  .modalImageFrame {
+    min-height: 0;
+    padding: 8px 8px 4px;
+  }
+  .modalProjectImage {
+    max-height: min(30vh, 260px);
   }
   .modalFooter {
     padding: 16px 20px;

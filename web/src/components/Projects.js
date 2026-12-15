@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { FaGithub, FaExternalLinkAlt, FaTimes, FaArrowRight, FaLock, FaBookOpen, FaFolder } from "react-icons/fa";
 import api from "@/lib/api";
 import useReveal from "@/lib/useReveal";
@@ -196,6 +196,7 @@ export default function Projects() {
   const [projects, setProjects] = useState([]);
   const [loading, setLoading] = useState(true);
   const [selected, setSelected] = useState(null);
+  const modalScrollRef = useRef(null);
   const [closing, setClosing] = useState(false);
   const [readmeContent, setReadmeContent] = useState(null);
   const [readmeLoading, setReadmeLoading] = useState(false);
@@ -264,6 +265,8 @@ export default function Projects() {
       setReadmeLoading(false);
       return;
     }
+
+    if (modalScrollRef.current) modalScrollRef.current.scrollTop = 0;
 
     let isMounted = true;
     setReadmeLoading(true);
@@ -453,15 +456,17 @@ export default function Projects() {
               </div>
             </div>
 
-            <div className={styles.modalScrollArea}>
+            <div className={styles.modalScrollArea} ref={modalScrollRef}>
               {isDisplayable(selected.image) && (
                 <figure className={styles.modalProjectVisual}>
                   {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img
-                    src={selected.image}
-                    alt={`${selected.title} project preview`}
-                    className={styles.modalProjectImage}
-                  />
+                  <div className={styles.modalImageFrame}>
+                    <img
+                      src={selected.image}
+                      alt={`${selected.title} project preview`}
+                      className={styles.modalProjectImage}
+                    />
+                  </div>
                   <figcaption className={styles.modalProjectCaption}>
                     <span className={styles.modalProjectCaptionDot} />
                     {selected.title} <span>project preview</span>

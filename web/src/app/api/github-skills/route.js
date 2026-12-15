@@ -205,13 +205,12 @@ const detectDatabases = async (repos, rawLangsByRepo = {}, useAuth = true) => {
   const entries = Object.entries(counts);
   if (!entries.length) return [];
 
-  const maxCount = Math.max(...entries.map(([, c]) => c));
   return entries
     .sort((a, b) => b[1] - a[1])
     .slice(0, 8)
     .map(([title, count]) => ({
       title,
-      percentage: Math.max(1, Math.round((count / maxCount) * 100)),
+      repositoryCount: count,
       category: "database",
     }));
 };
@@ -291,15 +290,15 @@ export async function GET() {
     let skills = [];
     if (entries.length) {
       const grandTotal = entries.reduce((s, [, b]) => s + b, 0);
-      const maxBytes = Math.max(...entries.map(([, b]) => b));
-
       skills = entries
         .filter(([, b]) => b / grandTotal >= 0.005)
         .sort((a, b) => b[1] - a[1])
         .slice(0, 12)
         .map(([title, bytes]) => ({
           title,
-          percentage: Math.max(1, Math.round((bytes / maxBytes) * 100)),
+          percentage: Math.round((bytes / grandTotal) * 100),
+          repositoryCount: Object.values(rawLangsByRepo).filter((repoLangs) => Number(repoLangs[title]) > 0).length,
+          bytes,
           category: "technical",
         }));
     }

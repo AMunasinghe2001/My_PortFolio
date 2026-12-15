@@ -1,41 +1,41 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import api from "@/lib/api";
 import useReveal from "@/lib/useReveal";
 import styles from "./Skills.module.css";
 
 const FALLBACK_TECHNICAL = [
-  { title: "Dart", percentage: 100 },
-  { title: "TypeScript", percentage: 33 },
-  { title: "JavaScript", percentage: 25 },
-  { title: "Python", percentage: 20 },
-  { title: "Java", percentage: 29 },
-  { title: "PHP", percentage: 21 },
-  { title: "CSS", percentage: 16 },
-  { title: "C++", percentage: 13 },
+  { title: "Dart" },
+  { title: "TypeScript" },
+  { title: "JavaScript" },
+  { title: "Python" },
+  { title: "Java" },
+  { title: "PHP" },
+  { title: "CSS" },
+  { title: "C++" },
 ];
 
 const FALLBACK_DATABASE = [
-  { title: "PostgreSQL", percentage: 100 },
-  { title: "MongoDB", percentage: 100 },
-  { title: "Firebase", percentage: 50 },
-  { title: "Supabase", percentage: 50 },
+  { title: "PostgreSQL" },
+  { title: "MongoDB" },
+  { title: "Firebase" },
+  { title: "Supabase" },
 ];
 
 const FALLBACK_TOOLS = [
-  { title: "Git / GitHub", percentage: 92 },
-  { title: "VS Code", percentage: 95 },
-  { title: "Figma", percentage: 90 },
-  { title: "Postman", percentage: 85 },
-  { title: "XAMPP", percentage: 80 },
+  { title: "Git / GitHub" },
+  { title: "VS Code" },
+  { title: "Figma" },
+  { title: "Postman" },
+  { title: "XAMPP" },
 ];
 
 const FALLBACK_PROFESSIONAL = [
-  { title: "Communication", percentage: 90 },
-  { title: "Team Work", percentage: 95 },
-  { title: "Project Management", percentage: 87 },
-  { title: "Creativity", percentage: 95 },
+  { title: "Communication" },
+  { title: "Team Work" },
+  { title: "Project Management" },
+  { title: "Creativity" },
 ];
 
 export default function Skills() {
@@ -119,16 +119,16 @@ export default function Skills() {
           const t = skills.filter((s) => s.category === "tool");
           const p = skills.filter((s) => s.category === "professional");
           return {
-            tools: t.length ? t : FALLBACK_TOOLS,
-            professional: p.length ? p : FALLBACK_PROFESSIONAL,
+            tools: mergePinnedSkills(t.length ? t : FALLBACK_TOOLS, ["AI Coding Agents", "QA & Testing"]),
+            professional: mergePinnedSkills(p.length ? p : FALLBACK_PROFESSIONAL, ["AI-Assisted Dev"]),
           };
         }
       } catch {
         /* fallback */
       }
       return {
-        tools: FALLBACK_TOOLS,
-        professional: FALLBACK_PROFESSIONAL,
+        tools: mergePinnedSkills(FALLBACK_TOOLS, ["AI Coding Agents", "QA & Testing"]),
+        professional: mergePinnedSkills(FALLBACK_PROFESSIONAL, ["AI-Assisted Dev"]),
       };
     };
 
@@ -146,8 +146,8 @@ export default function Skills() {
         if (!isMounted) return;
         setTechnical(FALLBACK_TECHNICAL);
         setDatabases(FALLBACK_DATABASE);
-        setTools(FALLBACK_TOOLS);
-        setProfessional(FALLBACK_PROFESSIONAL);
+        setTools(mergePinnedSkills(FALLBACK_TOOLS, ["AI Coding Agents", "QA & Testing"]));
+        setProfessional(mergePinnedSkills(FALLBACK_PROFESSIONAL, ["AI-Assisted Dev"]));
       } finally {
         if (isMounted) {
           setLoading(false);
@@ -165,23 +165,22 @@ export default function Skills() {
   useReveal([technical, databases, tools, professional, loading]);
 
   const groups = [
-    { label: "Technical Skills", items: technical },
-    { label: "Database Management", items: databases },
-    { label: "Tools", items: tools },
-    { label: "Professional Skills", items: professional },
+    { label: "Languages", type: "language", items: technical },
+    { label: "Databases", type: "database", items: databases },
+    { label: "Developer Tools", type: "tags", items: tools },
+    { label: "Professional Skills", type: "tags", items: professional },
   ];
 
   return (
-    <section id="skills" className="section">
+    <section id="skills" className={`section ${styles.section}`}>
       <div className="container">
         <span className="eyebrow reveal">What I work with</span>
         <h2 className="section-title reveal">
-          <span className="t-light">My</span>
-          <span className="t-accent">Skills</span>
+          <span className="t-light">Tools of </span>
+          <span className="t-accent">the Trade</span>
         </h2>
         <p className="section-sub reveal">
-          Technical skills and database experience are powered by GitHub data,
-          with verified repository analytics and smooth real-time visualization.
+          Live GitHub language data: percentages show each language share of analyzed source code, plus the repositories where it appears.
         </p>
 
         <div className={styles.grid}>
@@ -193,16 +192,44 @@ export default function Skills() {
             >
               <h3 className={styles.cardTitle}>{group.label}</h3>
               {loading ? (
-                <SkillSkeleton count={4} />
+                <SkillSkeleton count={4} metrics={group.type !== "tags"} />
               ) : (
-                <div className={`${styles.bars} ${styles.fadeIn}`}>
-                  {group.items.map((skill, j) => (
-                    <SkillBar
-                      key={skill._id || `${skill.title}-${j}`}
-                      title={skill.title}
-                      percentage={skill.percentage}
-                    />
-                  ))}
+                <div className={styles.fadeIn}>
+                  {group.type === "tags" ? (
+                    <div className={styles.tagList}>
+                      {group.items.map((skill, j) => (
+                        <span className={styles.tag} key={skill._id || `${skill.title}-${j}`}>
+                          {skill.title}
+                        </span>
+                      ))}
+                    </div>
+                  ) : (
+                    <div className={`${styles.metrics} ${group.type === "language" ? styles.languageMetrics : styles.databaseMetrics}`}>
+                      {group.items.map((skill, j) => {
+                        const hasLanguageMetric = group.type === "language" && Number.isFinite(Number(skill.percentage));
+                        const hasRepoCount = Number.isFinite(Number(skill.repositoryCount)) && Number(skill.repositoryCount) > 0;
+                        return (
+                          <article className={styles.metric} key={skill._id || `${skill.title}-${j}`}>
+                            <div className={styles.metricHead}>
+                              <span className={styles.metricName}>{skill.title}</span>
+                              <strong className={styles.metricValue}>
+                                {group.type === "language"
+                                  ? hasLanguageMetric ? `${skill.percentage}%` : "—"
+                                  : hasRepoCount ? `${skill.repositoryCount} ${skill.repositoryCount === 1 ? "repo" : "repos"}` : "—"}
+                              </strong>
+                            </div>
+                            <p className={styles.metricMeta}>
+                              {group.type === "language"
+                                ? hasLanguageMetric
+                                  ? `${formatBytes(skill.bytes)} source · ${hasRepoCount ? `in ${skill.repositoryCount} repos` : "GitHub repos"}`
+                                  : "GitHub metrics unavailable"
+                                : hasRepoCount ? "Detected in repositories" : "GitHub metrics unavailable"}
+                            </p>
+                          </article>
+                        );
+                      })}
+                    </div>
+                  )}
                 </div>
               )}
             </div>
@@ -213,73 +240,36 @@ export default function Skills() {
   );
 }
 
-/* Shimmer Skeleton Placeholder shown while real API data is being loaded */
-function SkillSkeleton({ count = 4 }) {
+/* Lightweight placeholders keep the card layout stable while GitHub data loads. */
+function SkillSkeleton({ count = 4, metrics = false }) {
   return (
-    <div className={styles.bars}>
+    <div className={metrics ? styles.metrics : styles.tagList}>
       {Array.from({ length: count }).map((_, i) => (
-        <div key={i} className={styles.skeletonItem}>
-          <div className={styles.skeletonHead}>
-            <div
-              className={styles.skeletonTitle}
-              style={{ width: `${35 + (i % 3) * 15}%` }}
-            />
-            <div className={styles.skeletonPct} />
-          </div>
-          <div className={styles.skeletonTrack} />
-        </div>
+        <div key={i} className={metrics ? styles.metricSkeleton : styles.tagSkeleton} />
       ))}
     </div>
   );
 }
 
-/* A single labelled bar. The fill animates from 0 the first time the bar
-   scrolls into view, so the numbers read as "counting up". */
-function SkillBar({ title, percentage }) {
-  const ref = useRef(null);
-  const [shown, setShown] = useState(false);
+function mergePinnedSkills(items, titles) {
+  const existing = Array.isArray(items) ? items : [];
+  const seen = new Set(existing.map((item) => String(item.title || "").trim().toLowerCase()));
+  const additions = titles
+    .filter((title) => !seen.has(title.toLowerCase()))
+    .map((title) => ({ title }));
+  return [...existing, ...additions];
+}
 
-  useEffect(() => {
-    const el = ref.current;
-    if (!el) return;
-
-    if (typeof IntersectionObserver === "undefined") {
-      setShown(true);
-      return;
-    }
-
-    const observer = new IntersectionObserver(
-      ([entry]) => {
-        if (entry.isIntersecting) {
-          setShown(true);
-          observer.disconnect();
-        }
-      },
-      { threshold: 0.35 }
-    );
-
-    observer.observe(el);
-    return () => observer.disconnect();
-  }, []);
-
-  const pct = Math.max(0, Math.min(100, Number(percentage) || 0));
-
-  return (
-    <div className={styles.bar} ref={ref}>
-      <div className={styles.barHead}>
-        <span className={styles.barTitle}>{title}</span>
-        <span className={styles.barPct}>{pct}%</span>
-      </div>
-      <div
-        className={styles.track}
-        role="progressbar"
-        aria-label={title}
-        aria-valuenow={pct}
-        aria-valuemin={0}
-        aria-valuemax={100}
-      >
-        <span className={styles.fill} style={{ width: shown ? `${pct}%` : 0 }} />
-      </div>
-    </div>
-  );
+function formatBytes(value) {
+  const bytes = Number(value);
+  if (!Number.isFinite(bytes) || bytes <= 0) return "Code";
+  if (bytes < 1024) return `${bytes} B`;
+  const units = ["KB", "MB", "GB"];
+  let size = bytes / 1024;
+  let unit = units[0];
+  for (let i = 1; size >= 1024 && i < units.length; i += 1) {
+    size /= 1024;
+    unit = units[i];
+  }
+  return `${size >= 10 ? Math.round(size) : size.toFixed(1)} ${unit}`;
 }

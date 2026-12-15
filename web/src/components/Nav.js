@@ -10,7 +10,7 @@ const LINKS = [
   { id: "home", label: "Home" },
   { id: "about", label: "About" },
   { id: "journey", label: "Journey" },
-  { id: "skills", label: "Skills" },
+  { id: "skills", label: "Stack" },
   { id: "project", label: "Project" },
   { id: "services", label: "Services" },
   { id: "contact", label: "Hire Me" },
