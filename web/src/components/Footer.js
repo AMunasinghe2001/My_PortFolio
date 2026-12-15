@@ -14,8 +14,7 @@ import styles from "./Footer.module.css";
 
 const FALLBACK = {
   name: "Anushanga Munasinghe",
-  footerTagline:
-    "A focused Web Developer building the Websites and Web Applications that lead to the success of the overall product",
+  footerTagline: "Full-Stack Developer building custom POS, inventory, web, desktop, and mobile systems with AI-assisted speed and reliability.",
   copyrightName: "Anushanga Munasinghe",
   social: {
     facebook: "https://web.facebook.com/anushanga.kawshan.1",

@@ -49,7 +49,7 @@ export default function Contact() {
           <span className="t-accent">Me</span>
         </h2>
         <p className="section-sub reveal">
-          Got a project in mind? Send me a message and I&apos;ll get back to you.
+          Need a custom POS, inventory system, web, desktop, or mobile app? Share your requirements and let&apos;s build it.
         </p>
 
         <div className={`glass ${styles.formCard} reveal`}>
@@ -92,7 +92,7 @@ export default function Contact() {
               <textarea
                 id="user_massage"
                 name="user_massage"
-                placeholder="Tell me about your project…"
+                placeholder="Share your requirements, timeline, or system details..."
                 required
               />
             </div>

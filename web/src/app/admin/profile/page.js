@@ -24,7 +24,7 @@ const EMPTY = {
   aboutDescription: DEFAULT_ABOUT_DESCRIPTION,
   aboutParagraphs: "",
   resumeUrl: "",
-  footerTagline: "",
+  footerTagline: "Full-Stack Developer building custom POS, inventory, web, desktop, and mobile systems with AI-assisted speed and reliability.",
   copyrightName: "",
   social: {
     facebook: "",
@@ -64,7 +64,7 @@ export default function ProfileEditorPage() {
           aboutDescription: p.aboutDescription || DEFAULT_ABOUT_DESCRIPTION,
           aboutParagraphs: (p.aboutParagraphs || []).join("\n"),
           resumeUrl: p.resumeUrl || "",
-          footerTagline: p.footerTagline || "",
+          footerTagline: p.footerTagline || "Full-Stack Developer building custom POS, inventory, web, desktop, and mobile systems with AI-assisted speed and reliability.",
           copyrightName: p.copyrightName || "",
           social: {
             facebook: p.social?.facebook || "",
@@ -342,7 +342,7 @@ export default function ProfileEditorPage() {
 
             <div className="field">
               <label htmlFor="footerTagline">Footer tagline</label>
-              <textarea id="footerTagline" name="footerTagline" value={form.footerTagline} onChange={change} />
+              <textarea id="footerTagline" name="footerTagline" value={form.footerTagline} onChange={change} placeholder="Full-Stack Developer building custom POS, inventory, web, desktop, and mobile systems with AI-assisted speed and reliability." />
             </div>
 
             <div className="field">

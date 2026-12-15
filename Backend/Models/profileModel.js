@@ -34,7 +34,7 @@ const profileSchema = new mongoose.Schema(
         },
 
         // ---- Footer ----
-        footerTagline: { type: String, default: "" },
+        footerTagline: { type: String, default: "Full-Stack Developer building custom POS, inventory, web, desktop, and mobile systems with AI-assisted speed and reliability." },
         copyrightName: { type: String, default: "" },
     },
     { timestamps: true }
