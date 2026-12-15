@@ -2,6 +2,7 @@
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
   gap: 24px;
+  align-items: stretch;
 }
 
 .card {
@@ -11,6 +12,8 @@
   flex-direction: column;
   position: relative;
   border-radius: var(--radius);
+  min-width: 0;
+  height: 100%;
 }
 
 /* ---- Thumbnail ---- */
@@ -109,6 +112,7 @@
   flex-direction: column;
   gap: 8px;
   flex: 1;
+  min-width: 0;
 }
 
 .title {
@@ -116,6 +120,34 @@
   font-weight: 700;
   color: var(--text);
   line-height: 1.35;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  min-height: 2.7em;
+  overflow: hidden;
+}
+
+.techList {
+  display: flex;
+  flex-wrap: wrap;
+  align-content: flex-start;
+  gap: 6px;
+  min-height: 30px;
+}
+
+.techTag {
+  display: inline-flex;
+  align-items: center;
+  max-width: 100%;
+  padding: 4px 8px;
+  border: 1px solid rgba(126, 249, 255, 0.16);
+  border-radius: var(--radius-pill);
+  background: rgba(10, 208, 220, 0.07);
+  color: var(--teal-400);
+  font-size: 0.72rem;
+  font-weight: 600;
+  line-height: 1.2;
+  white-space: nowrap;
 }
 
 .tech {
@@ -133,6 +165,7 @@
   -webkit-box-orient: vertical;
   overflow: hidden;
   margin-bottom: 6px;
+  min-height: 2.7em;
 }
 
 .hint {

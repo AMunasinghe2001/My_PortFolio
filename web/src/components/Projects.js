@@ -82,6 +82,13 @@ const FALLBACK = [
 const isDisplayable = (src) =>
   typeof src === "string" && /^(https?:|\/|data:)/.test(src);
 
+const formatTechnology = (technology) =>
+  String(technology || "Software Development")
+    .split("|")
+    .map((label) => label.trim())
+    .filter(Boolean)
+    .map((label) => (/^plpgsql$/i.test(label) ? "PostgreSQL (PL/pgSQL)" : label));
+
 const CLIENT_OVERRIDES = {
   "desktop-learn_control_panel": {
     title: "SLCHRD LMS v2.0",
@@ -408,7 +415,11 @@ export default function Projects() {
 
                   <div className={styles.body}>
                     <h3 className={styles.title}>{project.title}</h3>
-                    <p className={styles.tech}>{project.technology}</p>
+                    <div className={styles.techList} aria-label="Technologies">
+                      {formatTechnology(project.technology).map((label, j) => (
+                        <span className={styles.techTag} key={`${label}-${j}`}>{label}</span>
+                      ))}
+                    </div>
                     <p className={styles.desc}>{project.description}</p>
                     <span className={styles.hint}>
                       View details & README <FaArrowRight />
@@ -443,7 +454,7 @@ export default function Projects() {
             <div className={styles.modalHeader}>
               <h3 className={styles.modalTitle}>{selected.title}</h3>
               <div className={styles.modalMeta}>
-                <span className={styles.modalTech}>{selected.technology}</span>
+                <span className={styles.modalTech}>{formatTechnology(selected.technology).join(" | ")}</span>
                 {selected.isPrivate ? (
                   <span className={`${styles.badge} ${styles.badgePrivate}`}>
                     <FaLock style={{ marginRight: 4 }} /> Private Repository

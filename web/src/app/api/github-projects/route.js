@@ -74,13 +74,34 @@ const PROJECT_OVERRIDES = {
   },
 };
 
+const TITLE_ACRONYMS = {
+  pos: "POS",
+  api: "API",
+  qa: "QA",
+  ai: "AI",
+  ui: "UI",
+  ux: "UX",
+  lms: "LMS",
+  ict: "ICT",
+  mern: "MERN",
+};
+
 const formatTitle = (name) => {
   if (!name) return "";
   return name
+    .replace(/\bBahuBizz\b/gi, "BAHUBIZZBRANDTOKEN")
+    .replace(/\bSaaS\b/gi, "SAASACRONYMTOKEN")
     .replace(/[-_]+/g, " ")
-    .replace(/([a-z])([A-Z])/g, "$1 $2")
-    .replace(/\b([A-Z]{2,})\b/g, (m) => m)
-    .replace(/\b\w/g, (c) => c.toUpperCase())
+    .replace(/([a-z0-9])([A-Z])/g, "$1 $2")
+    .split(/\s+/)
+    .filter(Boolean)
+    .map((word) => {
+      const lower = word.toLowerCase();
+      if (lower === "bahubizzbrandtoken") return "BahuBizz";
+      if (lower === "saasacronymtoken" || lower === "saas") return "SaaS";
+      return TITLE_ACRONYMS[lower] || `${word.charAt(0).toUpperCase()}${word.slice(1)}`;
+    })
+    .join(" ")
     .trim();
 };
 
