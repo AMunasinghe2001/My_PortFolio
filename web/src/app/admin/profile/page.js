@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import api from "@/lib/api";
 import { PageHeader, Message, Panel, Grid2, Hint } from "@/components/admin/ui";
 import { DEFAULT_CAPABILITY_TAGS, getCapabilityTags, parseCapabilityTags } from "@/lib/capabilityTags";
@@ -41,6 +41,7 @@ export default function ProfileEditorPage() {
   const [heroFile, setHeroFile] = useState(null);
   const [aboutFile, setAboutFile] = useState(null);
   const [resumeFile, setResumeFile] = useState(null);
+  const resumeInputRef = useRef(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [msg, setMsg] = useState(null);
@@ -88,6 +89,7 @@ export default function ProfileEditorPage() {
 
   const submit = async (e) => {
     e.preventDefault();
+    const isUploadingResume = Boolean(resumeFile);
     setSaving(true);
     setMsg(null);
     try {
@@ -116,7 +118,13 @@ export default function ProfileEditorPage() {
       setHeroFile(null);
       setAboutFile(null);
       setResumeFile(null);
-      setMsg({ type: "success", text: "Profile saved successfully." });
+      if (resumeInputRef.current) resumeInputRef.current.value = "";
+      setMsg({
+        type: "success",
+        text: isUploadingResume
+          ? "Profile saved and new CV uploaded. Reload the public page to see it on the Download Resume button."
+          : "Profile saved successfully.",
+      });
       load();
     } catch (err) {
       setMsg({ type: "error", text: err.response?.data?.message || "Save failed." });
@@ -185,8 +193,20 @@ export default function ProfileEditorPage() {
               </div>
 
               <div className="field">
-                <label htmlFor="resumeUrl">Resume (PDF)</label>
-                <input type="file" accept="application/pdf" onChange={(e) => setResumeFile(e.target.files[0])} />
+                <label htmlFor="resumeUpload">Upload a new CV (PDF)</label>
+                <input
+                  ref={resumeInputRef}
+                  id="resumeUpload"
+                  type="file"
+                  accept="application/pdf,.pdf"
+                  onChange={(e) => setResumeFile(e.target.files?.[0] || null)}
+                  aria-describedby="resumeUploadHelp"
+                />
+                <span id="resumeUploadHelp" className="hint">
+                  Choose a PDF, then save the profile to update the public Download Resume button.
+                </span>
+                {resumeFile && <span className="hint">Selected: {resumeFile.name}</span>}
+                <label htmlFor="resumeUrl">Or use a CV URL</label>
                 <input
                   id="resumeUrl"
                   type="text"
