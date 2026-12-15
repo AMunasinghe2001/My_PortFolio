@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import api from "@/lib/api";
-import { ICON_KEYS, renderServiceIcon } from "@/lib/serviceIcons";
+import { ICON_OPTIONS, renderServiceIcon } from "@/lib/serviceIcons";
 import {
   PageHeader,
   Message,
@@ -16,21 +16,39 @@ import styles from "./services.module.css";
 
 const BLANK = { title: "", description: "", icon: "FaLaptopCode" };
 
-/* Icon picker: the live glyph next to the key list, so the choice is visible. */
+/* Show the real icon beside its label so choices are recognizable at a glance. */
 function IconSelect({ id, value, onChange }) {
+  const selected = ICON_OPTIONS.find((option) => option.key === value) || ICON_OPTIONS[0];
+
   return (
-    <div className={styles.iconRow}>
-      <span className={styles.iconPreview} aria-hidden="true">
-        {renderServiceIcon(value)}
-      </span>
-      <select id={id} value={value} onChange={onChange}>
-        {ICON_KEYS.map((key) => (
-          <option key={key} value={key}>
-            {key}
-          </option>
+    <details className={styles.iconPicker}>
+      <summary id={id} className={styles.iconSummary}>
+        <span className={styles.iconPreview} aria-hidden="true">{renderServiceIcon(value)}</span>
+        <span className={styles.iconSelected}>
+          <strong>{selected?.label || value}</strong>
+          <small>Current icon · choose to change</small>
+        </span>
+        <span className={styles.iconChevron} aria-hidden="true">⌄</span>
+      </summary>
+      <div className={styles.iconChoices} role="group" aria-label="Choose a service icon">
+        {ICON_OPTIONS.map(({ key, label }) => (
+          <button
+            key={key}
+            type="button"
+            className={`${styles.iconChoice} ${value === key ? styles.iconChoiceActive : ""}`}
+            aria-pressed={value === key}
+            title={label}
+            onClick={(event) => {
+              onChange(key);
+              event.currentTarget.closest("details")?.removeAttribute("open");
+            }}
+          >
+            <span className={styles.iconChoiceGlyph} aria-hidden="true">{renderServiceIcon(key)}</span>
+            <span className={styles.iconChoiceLabel}>{label}</span>
+          </button>
         ))}
-      </select>
-    </div>
+      </div>
+    </details>
   );
 }
 
@@ -117,7 +135,7 @@ export default function ServicesEditorPage() {
           <IconSelect
             id="sIcon"
             value={newItem.icon}
-            onChange={(e) => setNewItem((n) => ({ ...n, icon: e.target.value }))}
+            onChange={(icon) => setNewItem((n) => ({ ...n, icon }))}
           />
         </div>
         <button type="submit" className="btn btn-primary">
@@ -153,7 +171,7 @@ export default function ServicesEditorPage() {
               <label>Icon</label>
               <IconSelect
                 value={item.icon}
-                onChange={(e) => editRow(item._id, "icon", e.target.value)}
+                onChange={(icon) => editRow(item._id, "icon", icon)}
               />
             </div>
             <RowActions>
